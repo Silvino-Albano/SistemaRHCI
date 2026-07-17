@@ -1,0 +1,17 @@
+<?php
+// Aumenta liña ida-ne'e iha database/seeders/DatabaseSeeder.php ita-nia, iha metodu run():
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->call([
+            TestUsersSeeder::class,
+            // ... seeder sira seluk ita-nian
+        ]);
+    }
+}

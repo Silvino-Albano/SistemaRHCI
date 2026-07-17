@@ -1,0 +1,17 @@
+<?php
+// Add these to your existing app/Models/User.php — don't replace the whole file,
+// just merge the trait + import in.
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\TwoFactorAuthenticatable; // <-- add this import
+
+class User extends Authenticatable
+{
+    use Notifiable;
+    use TwoFactorAuthenticatable; // <-- add this trait
+
+    // ... rest of your existing model stays the same
+}
