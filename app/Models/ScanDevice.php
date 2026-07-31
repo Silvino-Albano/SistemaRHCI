@@ -12,7 +12,7 @@ class ScanDevice extends Model
     const CREATED_AT = 'created_at';
     const UPDATED_AT = null;
 
-    protected $fillable = ['device_code', 'location', 'api_key', 'is_active'];
+    protected $fillable = ['device_code', 'location', 'api_key', 'is_active', 'device_type', 'ip_address'];
 
     protected function casts(): array
     {

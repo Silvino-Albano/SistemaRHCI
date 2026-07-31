@@ -1,57 +1,71 @@
 <!DOCTYPE html>
 <html lang="tet">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Verifikasaun 2FA — RH Painel</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  body{background:#F4F6FA;font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;}
-  .auth-card{background:#fff;border:1px solid #E1E5EE;border-radius:14px;padding:36px 34px;width:100%;max-width:400px;}
-  .brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.2rem;color:#122446;margin-bottom:8px;}
-  .brand .tab-mark{width:26px;height:26px;background:#D8A727;border-radius:6px 6px 6px 2px;display:flex;align-items:center;justify-content:center;color:#122446;font-size:13px;font-weight:700;}
-  p.sub{color:#66707F;font-size:.85rem;margin-bottom:20px;}
-  label{font-size:.85rem;font-weight:600;color:#1A2333;}
-  .form-control{border-radius:10px;border:1px solid #E1E5EE;padding:10px 12px;letter-spacing:2px;font-size:1.1rem;text-align:center;}
-  .btn-emerald{background:#1D5CA6;border:none;color:#fff;font-weight:600;padding:10px 16px;border-radius:10px;width:100%;}
-  .btn-emerald:hover{background:#154480;color:#fff;}
-  .toggle-link{font-size:.8rem;color:#1D5CA6;text-decoration:none;cursor:pointer;}
-  .alert-danger{font-size:.82rem;border-radius:10px;}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verifikasaun 2FA | Conselho de Imprensa</title>
+
+  <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/vendors/bootstrap-icons/bootstrap-icons.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+  <style>
+    :root { --admin-primary: #1D5CA6; --admin-primary-dark: #154480; }
+    .brand-icon { background: none !important; }
+    .brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .otp-input { letter-spacing: .4em; text-align: center; font-size: 1.2rem; }
+  </style>
 </head>
-<body>
-  <div class="auth-card">
-    <div class="brand"><img src="/images/logo-conselho.png" alt="Conselho de Imprensa" style="width:30px;height:30px;object-fit:contain;"> Conselho de Imprensa</div>
-    <p class="sub" id="modeText">Hakerek kódigu 6-dijitu husi app autentikasaun ita-nia.</p>
 
-    @if ($errors->any())
-      <div class="alert alert-danger">
-        @foreach ($errors->all() as $error)
-          <div>{{ $error }}</div>
-        @endforeach
-      </div>
-    @endif
+<body class="auth-body">
+  <button class="icon-button theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme">
+    <i class="bi bi-moon-stars" data-theme-icon aria-hidden="true"></i>
+  </button>
+  <main class="auth-page">
+    <section class="auth-card">
+      <a class="auth-brand" href="{{ route('dashboard') }}">
+        <span class="brand-icon"><img src="{{ asset('images/logo-conselho.png') }}" alt="Conselho de Imprensa"></span>
+        <span><strong>Conselho de Imprensa</strong><small>Verifikasaun 2FA</small></span>
+      </a>
 
-    <form method="POST" action="{{ route('two-factor.login') }}">
-      @csrf
+      @if ($errors->any())
+        <div class="alert alert-danger">
+          @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        </div>
+      @endif
 
-      <div class="mb-3" id="codeField">
-        <label>Kódigu</label>
-        <input type="text" inputmode="numeric" name="code" class="form-control" autofocus autocomplete="one-time-code">
-      </div>
+      <form method="POST" action="{{ route('two-factor.login') }}">
+        @csrf
+        <div class="mb-4">
+          <p class="eyebrow mb-1">Seguransa Adisionál</p>
+          <h1 class="h3 mb-1">Verifikasaun 2FA</h1>
+          <p class="text-muted mb-0" id="modeText">Hakerek kódigu 6-dijitu husi app autentikasaun ita-nian.</p>
+        </div>
 
-      <div class="mb-3 d-none" id="recoveryField">
-        <label>Kódigu Rekuperasaun</label>
-        <input type="text" name="recovery_code" class="form-control" style="letter-spacing:normal;font-size:.95rem;">
-      </div>
+        <div class="mb-3" id="codeField">
+          <label class="form-label">Kódigu</label>
+          <input type="text" inputmode="numeric" name="code" class="form-control otp-input" autofocus autocomplete="one-time-code">
+        </div>
 
-      <button type="submit" class="btn-emerald mb-3">Verifika</button>
+        <div class="mb-3 d-none" id="recoveryField">
+          <label class="form-label">Kódigu Rekuperasaun</label>
+          <input type="text" name="recovery_code" class="form-control">
+        </div>
 
-      <a class="toggle-link" id="toggleMode">Uza kódigu rekuperasaun</a>
-    </form>
-  </div>
+        <button type="submit" class="btn btn-primary w-100 mb-3">
+          <i class="bi bi-shield-check" aria-hidden="true"></i> Verifika
+        </button>
 
+        <div class="text-center">
+          <a class="small fw-semibold" id="toggleMode" href="#" style="cursor:pointer;">Uza kódigu rekuperasaun</a>
+        </div>
+      </form>
+
+      <div class="auth-footer">Conselho de Imprensa de Timor-Leste — Sistema RH</div>
+    </section>
+  </main>
+
+  <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ asset('assets/js/main.js') }}"></script>
   <script>
     const toggle = document.getElementById('toggleMode');
     const codeField = document.getElementById('codeField');
@@ -59,14 +73,15 @@
     const modeText = document.getElementById('modeText');
     let usingRecovery = false;
 
-    toggle.addEventListener('click', () => {
+    toggle.addEventListener('click', (e) => {
+      e.preventDefault();
       usingRecovery = !usingRecovery;
       codeField.classList.toggle('d-none', usingRecovery);
       recoveryField.classList.toggle('d-none', !usingRecovery);
       toggle.textContent = usingRecovery ? 'Uza kódigu autentikasaun' : 'Uza kódigu rekuperasaun';
       modeText.textContent = usingRecovery
-        ? 'Hakerek ida husi kódigu rekuperasaun ita-nia sira.'
-        : 'Hakerek kódigu 6-dijitu husi app autentikasaun ita-nia.';
+        ? 'Hakerek ida husi kódigu rekuperasaun ita-nian sira.'
+        : 'Hakerek kódigu 6-dijitu husi app autentikasaun ita-nian.';
     });
   </script>
 </body>

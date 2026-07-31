@@ -105,6 +105,11 @@ class User extends Authenticatable
         return $this->hasRole('diretor');
     }
 
+    public function isDiretorExecutivo(): bool
+    {
+        return $this->hasRole('diretor_executivo');
+    }
+
     public function isConselheiro(): bool
     {
         return $this->hasRole('conselheiro');
@@ -120,16 +125,37 @@ class User extends Authenticatable
         return $this->hasRole('admin');
     }
 
-    /** Xefe departamentu, diretor, prezidente, konsellu no admin hotu konsidera "jestaun". */
-    public function isManagement(): bool
+    public function isFiskalUnico(): bool
     {
-        return $this->hasRole('xefe_departamento', 'diretor', 'presidente', 'conselheiro', 'admin');
+        return $this->hasRole('fiskal_unico');
     }
 
-    /** So Prezidente/Konsellu mak iha aksesu "topo" (relatóriu jerál). */
+    public function isDiretorRH(): bool
+    {
+        return $this->hasRole('diretor_rh');
+    }
+
+    public function isFuncionarioExperiente(): bool
+    {
+        return $this->hasRole('funcionario_experiente');
+    }
+
+    /** DRH/Diretor Ezekutivu/admin iha "override" — bele aprova lisensa KUALKER funsionáriu, la'ós mesak subordinadu direta. */
+    public function canApproveAnyLeave(): bool
+    {
+        return $this->hasRole('diretor_rh', 'diretor_executivo', 'admin');
+    }
+
+    /** Xefe departamentu, diretor, diretor ezekutivu, prezidente, konsellu, fiskal único, diretor RH no admin hotu konsidera "jestaun". */
+    public function isManagement(): bool
+    {
+        return $this->hasRole('xefe_departamento', 'diretor', 'diretor_executivo', 'presidente', 'conselheiro', 'fiskal_unico', 'diretor_rh', 'admin');
+    }
+
+    /** So Prezidente/Konsellu/Fiskal Único/Diretor RH/Diretor Ezekutivu mak iha aksesu "topo" (relatóriu jerál). */
     public function isTopLevel(): bool
     {
-        return $this->hasRole('presidente', 'conselheiro');
+        return $this->hasRole('presidente', 'conselheiro', 'fiskal_unico', 'diretor_rh', 'diretor_executivo');
     }
 
     public function roleLabel(): string

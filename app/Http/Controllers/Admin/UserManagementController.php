@@ -29,38 +29,59 @@ class UserManagementController extends Controller
     public function create()
     {
         $roles = Role::orderBy('hierarchy_level')->get();
-        $direcoes = Direcao::orderBy('name')->get();
-        $departamentos = Departamento::orderBy('name')->get();
 
-        return view('admin.users.create', compact('roles', 'direcoes', 'departamentos'));
+        return view('admin.users.create', compact('roles'));
+    }
+
+    /**
+     * Buka funsionáriu ne'ebé SEIDAUK iha konta login (keyup AJAX search
+     * husi forma "Kria Uzuáriu") — evita hakerek fila-fali dadus
+     * funsionáriu ne'ebé rejista ona.
+     */
+    public function searchEmployees(Request $request)
+    {
+        $query = $request->get('q', '');
+
+        $employees = Employee::whereDoesntHave('user')
+            ->where('status', 'ativu')
+            ->when($query, fn ($q) => $q->where(function ($q2) use ($query) {
+                $q2->where('full_name', 'ilike', "%{$query}%")
+                   ->orWhere('employee_code', 'ilike', "%{$query}%");
+            }))
+            ->with('role')
+            ->orderBy('full_name')
+            ->limit(10)
+            ->get(['id', 'employee_code', 'full_name', 'email', 'position', 'role_id']);
+
+        return response()->json($employees->map(fn ($e) => [
+            'id'            => $e->id,
+            'employee_code' => $e->employee_code,
+            'full_name'     => $e->full_name,
+            'email'         => $e->email,
+            'position'      => $e->position,
+            'role_id'       => $e->role_id,
+            'role_name'     => $e->role->name ?? '—',
+        ]));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'employee_code'  => 'required|string|max:20|unique:employees,employee_code',
-            'full_name'      => 'required|string|max:150',
-            'email'          => 'required|email|unique:employees,email',
-            'position'       => 'required|string|max:100',
-            'role_id'        => 'required|exists:roles,id',
-            'department_id'  => 'nullable|exists:departamentos,id',
-            'direcao_id'     => 'nullable|exists:direcoes,id',
-            'hired_at'       => 'required|date',
-            'username'       => 'required|string|max:100|unique:users,username',
-            'password'       => 'required|string|min:8|confirmed',
+            'employee_id' => ['required', 'exists:employees,id', Rule::unique('users', 'employee_id')],
+            'role_id'     => 'required|exists:roles,id',
+            'username'    => 'required|string|max:100|unique:users,username',
+            'password'    => 'required|string|min:8|confirmed',
+        ], [
+            'employee_id.unique' => 'Funsionáriu ne\'e iha ona konta login — uza pájina Edita atu muda dadus.',
         ]);
 
-        $employee = Employee::create([
-            'employee_code' => $validated['employee_code'],
-            'full_name'     => $validated['full_name'],
-            'email'         => $validated['email'],
-            'position'      => $validated['position'],
-            'role_id'       => $validated['role_id'],
-            'department_id' => $validated['department_id'] ?? null,
-            'direcao_id'    => $validated['direcao_id'] ?? null,
-            'hired_at'      => $validated['hired_at'],
-            'status'        => 'ativu',
-        ]);
+        $employee = Employee::findOrFail($validated['employee_id']);
+
+        // Role ne'ebé hili iha forma "Kria Uzuáriu" mak sasin permisaun
+        // sistema funsionáriu ne'e (bele diferente husi role organizasaun atuál)
+        if ($employee->role_id !== (int) $validated['role_id']) {
+            $employee->update(['role_id' => $validated['role_id']]);
+        }
 
         User::create([
             'employee_id'   => $employee->id,
@@ -69,7 +90,7 @@ class UserManagementController extends Controller
             'is_active'     => true,
         ]);
 
-        return redirect()->route('admin.users.index')->with('status', 'Uzuáriu foun kria ho susesu.');
+        return redirect()->route('admin.users.index')->with('status', 'Uzuáriu foun kria ho susesu ba ' . $employee->full_name . '.');
     }
 
     public function edit(User $user)

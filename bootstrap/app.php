@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SetAuditContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+        ]);
+
+        // Seta session variable PostgreSQL ba trigger audit (haree
+        // SetAuditContext.php) — atu audit_log hatene "se mak muda"
+        $middleware->appendToGroup('web', SetAuditContext::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
