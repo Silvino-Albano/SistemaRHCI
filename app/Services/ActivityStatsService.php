@@ -45,6 +45,18 @@ class ActivityStatsService
         return $results;
     }
 
+    /** Rating jerál organizasaun tomak ba 1 fulan espesífiku (arbitráriu, la'ós relativu ba "ohin") */
+    public function orgWideCompletionForMonth(Carbon $month): array
+    {
+        $employeeIds = Employee::where('status', 'ativu')->pluck('id');
+        $rates = $employeeIds->map(fn ($id) => $this->completionForMonth($id, $month)['rate']);
+
+        return [
+            'label' => $month->translatedFormat('M Y'),
+            'rate'  => $rates->count() ? round($rates->avg()) : 0,
+        ];
+    }
+
     protected function completionForMonth(int $employeeId, Carbon $month): array
     {
         $start = $month->copy()->startOfMonth();

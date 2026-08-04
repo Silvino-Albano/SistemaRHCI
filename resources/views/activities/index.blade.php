@@ -79,7 +79,15 @@
           <tbody>
             @forelse($activities as $a)
               <tr>
-                <td>{{ $a->employee->full_name ?? '—' }}</td>
+                <td>
+                  @if($a->employee)
+                    <a href="{{ route('employees.show', $a->employee) }}?tab=atividade-diaria" class="fw-semibold text-decoration-none">
+                      {{ $a->employee->full_name }}
+                    </a>
+                  @else
+                    —
+                  @endif
+                </td>
                 <td>{{ $a->title }}</td>
                 <td>{{ $a->start_time }} - {{ $a->end_time }}</td>
                 <td>

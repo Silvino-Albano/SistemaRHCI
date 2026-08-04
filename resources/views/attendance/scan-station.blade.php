@@ -24,7 +24,9 @@
   .result-name { font-size: 1.3rem; font-weight: 600; }
   .result-label { font-size: 1.5rem; font-weight: 700; margin: 8px 0; }
   .result-time { opacity: .8; }
-  .late-badge { background: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: .85rem; margin-top: 8px; display: inline-block; }
+  .late-badge { background: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: .85rem; margin-top: 8px; display: inline-block; margin-right: 6px; }
+  .early-badge { background: #b45309; padding: 4px 12px; border-radius: 20px; font-size: .85rem; margin-top: 8px; display: inline-block; margin-right: 6px; }
+  .overtime-badge { background: #7E57C2; padding: 4px 12px; border-radius: 20px; font-size: .85rem; margin-top: 8px; display: inline-block; }
   .clock { font-size: 1rem; opacity: .7; margin-top: 30px; }
 </style>
 </head>
@@ -44,6 +46,8 @@
       <div class="result-label" id="resultLabel"></div>
       <div class="result-time" id="resultTime"></div>
       <div id="lateBadge" class="late-badge" style="display:none;">⚠ ATRASADU</div>
+      <div id="earlyBadge" class="early-badge" style="display:none;">⚠ SAI SEDU</div>
+      <div id="overtimeBadge" class="overtime-badge" style="display:none;">⏱ ORAS EXTRA</div>
     </div>
 
     <div class="clock" id="clock"></div>
@@ -84,6 +88,8 @@
           document.getElementById('resultLabel').textContent = data.scan_label;
           document.getElementById('resultTime').textContent = 'Ora: ' + data.time;
           document.getElementById('lateBadge').style.display = data.is_late ? 'inline-block' : 'none';
+          document.getElementById('earlyBadge').style.display = data.is_early_leave ? 'inline-block' : 'none';
+          document.getElementById('overtimeBadge').style.display = data.is_overtime ? 'inline-block' : 'none';
           resultCard.classList.add('show');
           waitingMsg.textContent = '';
 

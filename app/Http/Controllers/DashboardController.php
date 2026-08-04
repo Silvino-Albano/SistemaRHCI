@@ -72,8 +72,8 @@ class DashboardController extends Controller
             'presentToday'      => $presentToday,
             'attendanceRate'    => $totalEmployees ? round($presentToday / $totalEmployees * 100) . '%' : '0%',
             'pendingLeaveCount' => $pendingLeaveCount,
-            'payrollDue'        => $user->isManagement() ? number_format(Employee::where('status', 'ativu')->sum('monthly_salary'), 2) : null,
-            'canViewPayroll'    => $user->isManagement(),
+            'payrollDue'        => $user->employee?->monthly_salary ? number_format($user->employee->monthly_salary, 2) : null,
+            'canViewPayroll'    => (bool) $user->employee, // dadus PESOÁL (saláriu an-rasik) — hotu-hotu user ho perfil funsionáriu bele haree AN-RASIK NIAN deit
             'employees'         => $employees,
             'recentEmployees'   => $employees,
             'chartLabels'       => $deptDistribution->pluck('name'),

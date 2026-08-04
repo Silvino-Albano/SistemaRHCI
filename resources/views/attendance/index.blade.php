@@ -14,6 +14,9 @@
       </div>
     </div>
     <div class="heading-actions d-flex gap-2">
+      <a href="{{ route('attendance.monthly') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-calendar-week"></i> Relatóriu Mensál
+      </a>
       <form method="POST" action="{{ route('attendance.check-in') }}">
         @csrf
         <button class="btn btn-primary btn-sm"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Check-in</button>
@@ -24,6 +27,10 @@
       </form>
     </div>
   </div>
+
+  @if (session('status'))
+    <div class="alert alert-success">{{ session('status') }}</div>
+  @endif
 
   <section class="panel">
     <div class="panel-header">
@@ -36,29 +43,25 @@
     </div>
     <div class="table-responsive">
       <table class="table align-middle mb-0">
-        <thead><tr><th>Naran</th><th>Sesaun</th><th>Ora</th></tr></thead>
+        <thead><tr><th>Naran</th><th>Sesaun</th><th>Ora</th><th>Nota</th></tr></thead>
         <tbody>
           @forelse($attendances as $a)
-            @php
-              $hour = (int) $a->scanned_at->format('H');
-              $sessionLabel = match(true) {
-                  $a->scan_type === 'tama' && $hour < 10 => 'Tama Dader',
-                  $a->scan_type === 'sai'  && $hour < 15 => 'Sai Meiodia',
-                  $a->scan_type === 'tama' && $hour >= 10 => 'Tama Tarde',
-                  default => 'Sai Loron',
-              };
-            @endphp
             <tr>
               <td>{{ $a->employee->full_name ?? '—' }}</td>
               <td>
                 <span class="badge text-bg-{{ $a->scan_type === 'tama' ? 'success' : 'secondary' }}">
-                  {{ $sessionLabel }}
+                  {{ $a->sessionLabelText() }}
                 </span>
               </td>
               <td>{{ $a->scanned_at->format('H:i:s') }}</td>
+              <td>
+                @if($a->is_overtime)<span class="badge" style="background:#7E57C2;color:#fff;">Oras Extra</span>@endif
+                @if($a->is_late)<span class="badge text-bg-warning">Atrasadu</span>@endif
+                @if($a->is_early_leave)<span class="badge text-bg-warning">Sai Sedu</span>@endif
+              </td>
             </tr>
           @empty
-            <tr><td colspan="3" class="text-center text-muted py-4">Seidauk iha rekordu ba data ne'e.</td></tr>
+            <tr><td colspan="4" class="text-center text-muted py-4">Seidauk iha rekordu ba data ne'e.</td></tr>
           @endforelse
         </tbody>
       </table>

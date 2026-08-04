@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AttendanceLog;
 use App\Models\IdCard;
 use App\Models\ScanDevice;
+use App\Services\AttendanceClassifierService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -28,9 +29,11 @@ class AttendanceScanController extends Controller
     /**
      * API — simu QR code (husi scanner USB HID, ne'ebé "hakerek" hanesan
      * keyboard) no rejista prezensa. Alterna tama/sai automátiku tuir
-     * total scan ohin ba funsionáriu ne'e.
+     * total scan ohin ba funsionáriu ne'e, klasifika atrasu/sai sedu/oras
+     * extra tuir horáriu ofisiál Conselho de Imprensa (haree
+     * AttendanceClassifierService).
      */
-    public function scan(Request $request)
+    public function scan(Request $request, AttendanceClassifierService $classifier)
     {
         $request->validate([
             'qr_code'   => 'required|string',
@@ -59,53 +62,37 @@ class AttendanceScanController extends Controller
 
         $now = Carbon::now();
 
-        // Konta total scan ohin ba funsionáriu ne'e → determina tama/sai
-        // (0,2,4.. = tama; 1,3.. = sai) — ida-ne'e suporta natural 4 scan
-        // kada loron (tama dader, sai meiodia, tama tarde, sai loron)
         $todayScans = AttendanceLog::where('employee_id', $employee->id)
             ->whereDate('scanned_at', $now->toDateString())
             ->count();
 
-        $scanType = $todayScans % 2 === 0 ? 'tama' : 'sai';
+        $result = $classifier->classify($now, $todayScans);
 
         AttendanceLog::create([
-            'employee_id' => $employee->id,
-            'id_card_id'  => $card->id,
-            'device_id'   => $device->id,
-            'scan_type'   => $scanType,
-            'scanned_at'  => $now,
+            'employee_id'    => $employee->id,
+            'id_card_id'     => $card->id,
+            'device_id'      => $device->id,
+            'scan_type'      => $result['scan_type'],
+            'session_label'  => $result['session_label'],
+            'is_late'        => $result['is_late'],
+            'is_early_leave' => $result['is_early_leave'],
+            'is_overtime'    => $result['is_overtime'],
+            'scanned_at'     => $now,
         ]);
 
-        // Verifika atrasu (mesak ba scan "tama" primeiru ohin — dader)
-        $isLate = false;
-        if ($scanType === 'tama' && $todayScans === 0) {
-            $morningStart = $now->copy()->setTimeFromTimeString(config('attendance.morning_start'))
-                ->addMinutes(config('attendance.late_grace_minutes'));
-            $isLate = $now->gt($morningStart);
-        }
-
         return response()->json([
-            'success'    => true,
-            'employee'   => [
+            'success'        => true,
+            'employee'       => [
                 'name'  => $employee->full_name,
                 'code'  => $employee->employee_code,
                 'photo' => $employee->hasPhoto() ? $employee->photoDataUri() : null,
             ],
-            'scan_type'  => $scanType,
-            'scan_label' => $this->scanLabel($scanType, $todayScans),
-            'time'       => $now->format('H:i:s'),
-            'is_late'    => $isLate,
+            'scan_type'      => $result['scan_type'],
+            'scan_label'     => $classifier->sessionLabelText($result['session_label']),
+            'time'           => $now->format('H:i:s'),
+            'is_late'        => $result['is_late'],
+            'is_early_leave' => $result['is_early_leave'],
+            'is_overtime'    => $result['is_overtime'],
         ]);
-    }
-
-    protected function scanLabel(string $scanType, int $previousScansToday): string
-    {
-        return match (true) {
-            $scanType === 'tama' && $previousScansToday === 0 => 'Tama Dader',
-            $scanType === 'sai'  && $previousScansToday === 1 => 'Sai Meiodia',
-            $scanType === 'tama' && $previousScansToday === 2 => 'Tama Tarde',
-            $scanType === 'sai'  && $previousScansToday === 3 => 'Sai Loron',
-            default => ucfirst($scanType) . ' (#' . ($previousScansToday + 1) . ')',
-        };
     }
 }

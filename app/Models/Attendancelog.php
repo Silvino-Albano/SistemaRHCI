@@ -14,11 +14,17 @@ class AttendanceLog extends Model
 
     protected $fillable = [
         'employee_id', 'id_card_id', 'device_id', 'scan_type', 'scanned_at',
+        'session_label', 'is_late', 'is_early_leave', 'is_overtime',
     ];
 
     protected function casts(): array
     {
-        return ['scanned_at' => 'datetime'];
+        return [
+            'scanned_at'     => 'datetime',
+            'is_late'        => 'boolean',
+            'is_early_leave' => 'boolean',
+            'is_overtime'    => 'boolean',
+        ];
     }
 
     public function employee()
@@ -29,5 +35,10 @@ class AttendanceLog extends Model
     public function device()
     {
         return $this->belongsTo(ScanDevice::class, 'device_id');
+    }
+
+    public function sessionLabelText(): string
+    {
+        return app(\App\Services\AttendanceClassifierService::class)->sessionLabelText($this->session_label);
     }
 }

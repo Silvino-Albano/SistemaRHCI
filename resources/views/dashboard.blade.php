@@ -60,8 +60,8 @@
           <span class="metric-icon"><i class="bi bi-cash-coin"></i></span>
         </div>
         <div class="metric-label">Saláriu Mensál</div>
-        <div class="metric-value">${{ $payrollDue ?? '0' }}</div>
-        <div class="metric-meta">total ativu</div>
+        <div class="metric-value">${{ $payrollDue ?? '0.00' }}</div>
+        <div class="metric-meta">{{ $payrollDue ? 'saláriu ita-nian' : 'seidauk rejistadu' }}</div>
       </div>
     </div>
     @endif

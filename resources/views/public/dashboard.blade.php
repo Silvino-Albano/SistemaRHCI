@@ -158,8 +158,8 @@
     Atualiza automátikamente kada 5 minutu (husi PostgreSQL views) · última atualizasaun dadus: {{ $geradaAs }}<br>
     Conselho de Imprensa de Timor-Leste © {{ date('Y') }} · <a href="{{ route('login') }}">Login Staff</a>
   </div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+ <script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
+<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script> -->
 <script>
 const PALETTE = ['#1D5CA6','#D8A727','#2F6F5E','#C0392B','#7E57C2','#0E8388','#B8891E','#5B6B74'];
 

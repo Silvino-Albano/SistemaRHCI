@@ -91,6 +91,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
     Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
 
+    Route::get('/attendance/monthly', [AttendanceController::class, 'monthly'])->name('attendance.monthly');
+    Route::get('/attendance/export-excel', [AttendanceController::class, 'exportExcel'])->name('attendance.export-excel');
+    Route::get('/attendance/export-pdf', [AttendanceController::class, 'exportPdf'])->name('attendance.export-pdf');
+
+
     // Pedidu Lisensa — hotu-hotu bele husu; aprova/rejeita restrinji iha baixu
     Route::get('/leaves', [LeaveController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveController::class, 'store'])->name('leaves.store');
@@ -186,6 +191,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     */
     Route::middleware('role:presidente,conselheiro,fiskal_unico,diretor_rh,diretor_executivo,admin')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
+        Route::get('/reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
+
     });
 
     /*

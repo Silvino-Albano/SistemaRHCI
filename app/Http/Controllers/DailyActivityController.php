@@ -49,17 +49,7 @@ class DailyActivityController extends Controller
         // Verifika permisaun haree funsionáriu ne'e
         $this->authorizeViewing($user, $viewerEmployee, $targetEmployee);
 
-        $activities = DailyActivity::where('employee_id', $targetEmployee->id)
-            ->whereYear('activity_date', $year)
-            ->whereMonth('activity_date', $monthNum)
-            ->orderBy('activity_date')
-            ->orderBy('start_time')
-            ->get()
-            ->groupBy(fn ($a) => $a->activity_date->format('Y-m-d'));
-
-        // Jera lista loron servisu (segunda-sexta) ba fulan ne'e, marka
-        // "laiha rejistu" ba loron ne'ebé mamuk (ajuda kontrola/monitora)
-        $calendar = $this->buildWorkCalendar($year, $monthNum, $activities);
+        $calendar = app(\App\Services\ActivityCalendarService::class)->build($targetEmployee->id, $year, $monthNum);
 
         // Lista subordinadu (se manager) ba dropdown "hili funsionáriu"
         $subordinates = $this->subordinateOptions($user, $viewerEmployee);
@@ -97,14 +87,7 @@ class DailyActivityController extends Controller
         $targetEmployee = Employee::with(["department","direcao"])->findOrFail($request->employee_id ?? $viewerEmployee->id);
         $this->authorizeViewing($user, $viewerEmployee, $targetEmployee);
 
-        $activities = DailyActivity::where('employee_id', $targetEmployee->id)
-            ->whereYear('activity_date', $year)
-            ->whereMonth('activity_date', $monthNum)
-            ->orderBy('activity_date')->orderBy('start_time')
-            ->get()
-            ->groupBy(fn ($a) => $a->activity_date->format('Y-m-d'));
-
-        $calendar = $this->buildWorkCalendar($year, $monthNum, $activities);
+        $calendar = app(\App\Services\ActivityCalendarService::class)->build($targetEmployee->id, $year, $monthNum);
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.activity-monthly', [
             'calendar'       => $calendar,
@@ -261,34 +244,6 @@ class DailyActivityController extends Controller
         }
 
         return collect([$viewerEmployee]);
-    }
-
-    protected function buildWorkCalendar(string $year, string $monthNum, $activitiesByDate): array
-    {
-        $start = Carbon::createFromDate((int) $year, (int) $monthNum, 1);
-        $end = $start->copy()->endOfMonth();
-        $workdays = config('daily_activity.workdays');
-
-        $calendar = [];
-        for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
-            if (! in_array($day->dayOfWeekIso, $workdays)) {
-                continue; // salta sábadu/domingu
-            }
-
-            $key = $day->format('Y-m-d');
-            $holidayName = \App\Models\PublicHoliday::nameForDate($day);
-
-            $calendar[] = [
-                'date'         => $day->copy(),
-                'activities'   => $activitiesByDate->get($key, collect()),
-                'has_entry'    => $activitiesByDate->has($key),
-                'is_future'    => $day->isFuture(),
-                'holiday_name' => $holidayName,
-                'is_holiday'   => $holidayName !== null,
-            ];
-        }
-
-        return $calendar;
     }
 
     protected function withinRegistrationWindow(): bool

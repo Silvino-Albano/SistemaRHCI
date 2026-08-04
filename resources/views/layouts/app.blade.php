@@ -9,7 +9,9 @@
 <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/vendors/bootstrap-icons/bootstrap-icons.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<!-- <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> -->
+ <script src="{{ asset('assets/js/sweetalert2@11') }}"></script>
+
 
 <style>
   /* ===== Override paleta ba identidade Conselho de Imprensa (navy/gold) ===== */
@@ -44,6 +46,7 @@
 </div>
 
 <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
+
 <script>
   // Naran/role user login nian REAL — atu main.js (initUserProfile) la
   // substitui ho dadus demo "Admin Hasan"

@@ -69,6 +69,11 @@
       <i class="bi bi-file-earmark-pdf me-1"></i> Dokumentu
     </a>
   </li>
+  <li class="nav-item">
+    <a href="?tab=atividade-diaria" class="nav-link" data-tab="atividade-diaria">
+      <i class="bi bi-calendar-check me-1"></i> Atividade Diária
+    </a>
+  </li>
 </ul>
 
 <div id="tabContentContainer" style="min-height:200px;">
@@ -124,6 +129,37 @@
   </div>
 </div>
 
+<!-- MODAL: SCAN DIRETA MULTI-PÁGINA -->
+<div class="modal fade" id="modalScanMultiPage" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-printer"></i> Scan Direta — <span id="scanModalDocLabel">—</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">Click "Scan Página Foun" kada dala ita hakarak aumenta página (kombinadu ba PDF ida bainhira "Kompleta").</p>
+        <div id="scanPagesGrid" class="d-flex flex-wrap gap-2 mb-2" style="min-height:118px;">
+          <div class="text-muted small" id="scanPagesEmpty">Seidauk iha página scan.</div>
+        </div>
+        <div id="scanStatusMsg" class="alert alert-danger py-2 small d-none"></div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <span class="badge text-bg-secondary" id="scanPageCount">0 página</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Kansela</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btnScanAnotherPage">
+            <i class="bi bi-camera"></i> Scan Página Foun
+          </button>
+          <button type="button" class="btn btn-success btn-sm" id="btnFinishScan" disabled>
+            <i class="bi bi-check2-circle"></i> Kompleta &amp; Upload
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 @endsection
 
 @section('extra-styles')
@@ -133,11 +169,12 @@
 
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4/dist/signature_pad.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const EMPLOYEE_ID = {{ $employee->id }};
 const TAB_BASE_URL = '{{ url('/employees/'.$employee->id) }}';
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-const ALLOWED_TABS = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos'];
+const ALLOWED_TABS = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria'];
 
 async function loadTab(tabName, pushState = true) {
   if (!ALLOWED_TABS.includes(tabName)) tabName = 'identificacao';
@@ -359,31 +396,133 @@ function initFotoAsinaturaTab() {
   });
 }
 
-/* ===== SCAN DIRETA — chama ponte lokál (scan_bridge.py) — delegasaun evento
-   tanba botaun ne'e karega dinámiku iha tab "documentos" ===== */
-document.addEventListener('click', async function (e) {
+/* ===== SCAN DIRETA MULTI-PÁGINA — chama ponte lokál (scan_bridge.py) —
+   delegasaun evento tanba botaun ne'e karega dinámiku iha tab "documentos" ===== */
+let scannedPages = []; // { blob, dataUrl } kada página scan iha modal ne'e
+let currentScanType = null;
+let currentScanLabel = null;
+
+document.addEventListener('click', function (e) {
   const btn = e.target.closest('.scan-direct-btn');
   if (!btn) return;
 
-  const type = btn.dataset.type;
-  const label = btn.dataset.label;
-  const originalHtml = btn.innerHTML;
+  currentScanType = btn.dataset.type;
+  currentScanLabel = btn.dataset.label;
+  scannedPages = [];
+  renderScanPages();
+  document.getElementById('scanModalDocLabel').textContent = currentScanLabel;
+  document.getElementById('scanStatusMsg').classList.add('d-none');
+  new bootstrap.Modal(document.getElementById('modalScanMultiPage')).show();
+});
 
+function renderScanPages() {
+  const grid = document.getElementById('scanPagesGrid');
+  const empty = document.getElementById('scanPagesEmpty');
+  const countBadge = document.getElementById('scanPageCount');
+  const finishBtn = document.getElementById('btnFinishScan');
+
+  countBadge.textContent = scannedPages.length + ' página' + (scannedPages.length === 1 ? '' : ' (multi)');
+  finishBtn.disabled = scannedPages.length === 0;
+
+  grid.querySelectorAll('.scan-page-thumb').forEach(el => el.remove());
+  empty.style.display = scannedPages.length === 0 ? 'block' : 'none';
+
+  scannedPages.forEach((page, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'scan-page-thumb position-relative';
+    wrap.style.width = '90px';
+    wrap.innerHTML = `
+      <img src="${page.dataUrl}" style="width:90px;height:110px;object-fit:cover;border:1px solid #dee2e6;border-radius:6px;">
+      <span class="badge text-bg-dark position-absolute top-0 start-0 m-1">${idx + 1}</span>
+      <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 p-0" style="width:20px;height:20px;line-height:1;font-size:11px;" onclick="removeScanPage(${idx})">×</button>
+    `;
+    grid.appendChild(wrap);
+  });
+}
+
+function removeScanPage(idx) {
+  scannedPages.splice(idx, 1);
+  renderScanPages();
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function loadImageEl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+document.getElementById('btnScanAnotherPage').addEventListener('click', async function () {
+  const btn = this;
+  const originalHtml = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Hein scanner...';
+  document.getElementById('scanStatusMsg').classList.add('d-none');
 
   try {
-    const scanRes = await fetch('http://localhost:5051/scan');
-    if (!scanRes.ok) {
-      const err = await scanRes.json().catch(() => ({}));
+    // /scan_page = página raw (PNG), la'ós PDF direta — permite kombina barak
+    // página molok konverte ba PDF ida (haree scan_bridge.py)
+    const res = await fetch('http://localhost:5051/scan_page');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Scan falha.');
     }
+    const blob = await res.blob();
+    const dataUrl = await blobToDataUrl(blob);
+    scannedPages.push({ blob, dataUrl });
+    renderScanPages();
+  } catch (err) {
+    const msg = document.getElementById('scanStatusMsg');
+    msg.textContent = err.message + " — Konfirma ponte lokál (scan_bridge.py) hala'o (versaun foun ho endpoint /scan_page).";
+    msg.classList.remove('d-none');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+});
 
-    const pdfBlob = await scanRes.blob();
+document.getElementById('btnFinishScan').addEventListener('click', async function () {
+  if (!scannedPages.length) return;
+  const btn = this;
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> A kombina PDF...';
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    for (let i = 0; i < scannedPages.length; i++) {
+      if (i > 0) doc.addPage();
+      const img = await loadImageEl(scannedPages[i].dataUrl);
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      // Kalkula dimensaun "fit" iha A4, mantein proporsaun orijinál imajen
+      const ratio = Math.min(pageWidth / img.width, pageHeight / img.height);
+      const w = img.width * ratio;
+      const h = img.height * ratio;
+      const x = (pageWidth - w) / 2;
+      const y = (pageHeight - h) / 2;
+      doc.addImage(img, 'PNG', x, y, w, h);
+    }
+
+    const pdfBlob = doc.output('blob');
+
     const formData = new FormData();
     formData.append('_token', csrfToken);
-    formData.append('document_type', type);
-    formData.append('file', pdfBlob, label.replace(/\s+/g, '_') + '.pdf');
+    formData.append('document_type', currentScanType);
+    formData.append('file', pdfBlob, currentScanLabel.replace(/\s+/g, '_') + '.pdf');
 
     const uploadRes = await fetch(`${TAB_BASE_URL}/documents`, {
       method: 'POST',
@@ -392,17 +531,16 @@ document.addEventListener('click', async function (e) {
     });
 
     if (uploadRes.ok || uploadRes.redirected) {
-      Swal.fire({ icon: 'success', title: 'Susesu!', text: label + ' scan no upload ona.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3500 })
+      bootstrap.Modal.getInstance(document.getElementById('modalScanMultiPage'))?.hide();
+      Swal.fire({ icon: 'success', title: 'Susesu!', text: currentScanLabel + ' (' + scannedPages.length + ' página) scan no upload ona.', toast: true, position: 'top-end', showConfirmButton: false, timer: 3500 })
         .then(() => loadTab('documentos'));
     } else {
       throw new Error('Upload falha.');
     }
   } catch (err) {
-    Swal.fire({
-      icon: 'error',
-      title: 'Scan Direta la konsege',
-      html: `${err.message}<br><br><small class="text-muted">Konfirma ponte lokál (scan_bridge.py) hala'o. Se seidauk instala, uza upload manuál.</small>`,
-    });
+    const msg = document.getElementById('scanStatusMsg');
+    msg.textContent = 'Erru: ' + err.message;
+    msg.classList.remove('d-none');
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;

@@ -81,6 +81,61 @@ def scan():
             pass
 
 
+@app.route('/scan_page', methods=['GET'])
+def scan_page():
+    """
+    Scan IDA página deit, retorna IMAJEN PNG (la'ós PDF diretu) — uza husi
+    frontend JS atu kombina VÁRIU página ba PDF ida (multi-página), liu
+    jsPDF iha browser. La'ós troka /scan (ne'ebé hela ba single-page rápidu).
+    """
+    show_ui = request.args.get('show_ui', '0') == '1'
+
+    sm = None
+    ss = None
+
+    try:
+        sm = twain.SourceManager(0)
+        ss = sm.OpenSource()
+
+        if ss is None:
+            return jsonify({'error': 'Laiha scanner hetan. Konfirma driver TWAIN instaladu no scanner konekta.'}), 404
+
+        ss.RequestAcquire(1 if show_ui else 0, 0)
+
+        rv = ss.XferImageNatively()
+        if not rv:
+            return jsonify({'error': 'Scan kanseladu ka la konsege kaptura imajen.'}), 500
+
+        (handle, more) = rv
+
+        timestamp = int(time.time() * 1000)
+        temp_dir = tempfile.gettempdir()
+        bmp_path = os.path.join(temp_dir, f"scan_page_{timestamp}.bmp")
+        png_path = os.path.join(temp_dir, f"scan_page_{timestamp}.png")
+
+        twain.DIBToBMFile(handle, bmp_path)
+
+        from PIL import Image
+        img = Image.open(bmp_path)
+        img.save(png_path, 'PNG')
+
+        os.remove(bmp_path)
+
+        return send_file(png_path, mimetype='image/png', as_attachment=False, download_name='page.png')
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+    finally:
+        try:
+            if ss:
+                ss.destroy()
+            if sm:
+                sm.destroy()
+        except Exception:
+            pass
+
+
 @app.route('/status', methods=['GET'])
 def status():
     """ Endpoint simples ba JS konfirma se ponte lokál ne'e hala'o. """

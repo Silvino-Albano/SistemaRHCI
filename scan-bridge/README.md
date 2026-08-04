@@ -62,6 +62,26 @@ Kria shortcut ba `scan_bridge.py` iha folder:
 C:\Users\<naran-user>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
 ```
 
+## Feature FOUN — Scan Multi-Página
+
+Antes, botaun "Scan Direta" mesak scan **1 página** → konverte diretu ba PDF
+(`/scan`). Agora, click "Scan Direta" loke **modal** ho opsaun:
+
+- **"Scan Página Foun"** — click kada dala ita hakarak aumenta página foun
+  (chama `/scan_page` — endpoint FOUN, retorna imajen PNG deit, la'ós PDF).
+  Thumbnail kada página aparese iha modal, ho butaun "×" atu hasai página
+  sala.
+- **"Kompleta & Upload"** — bainhira ona iha hotu-hotu página ne'ebé ita
+  hakarak, click ida-ne'e. Browser (liu jsPDF) **kombina hotu-hotu página
+  ba PDF ida** (mantein ordem), depois upload diretu ba sistema RH.
+
+Ida-ne'e útil ba dokumentu barak página (ez: Certificadu Akadémiku ho
+anexu, ka Pasaporte ho válias página).
+
+`/scan` (endpoint antigu, single-page) **kontinua funciona** — la hasai,
+mesak la uza ona husi botaun default (frontend agora sempre liu
+`/scan_page` + kombina client-side).
+
 ## Se pakote "twain" la instala loos (Windows/Python version issue)
 
 Pakote `twain` mesak suporta Python 32-bit ka versaun antigu balu iha

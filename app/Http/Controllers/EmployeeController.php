@@ -259,7 +259,7 @@ class EmployeeController extends Controller
             abort(403);
         }
 
-        $allowedTabs = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos'];
+        $allowedTabs = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria'];
         abort_unless(in_array($tab, $allowedTabs), 404);
 
         $data = ['employee' => $employee];
@@ -272,6 +272,14 @@ class EmployeeController extends Controller
             $data['roles'] = \App\Models\Role::orderBy('hierarchy_level')->get();
             $data['direcoes'] = \App\Models\Direcao::orderBy('name')->get();
             $data['departamentos'] = \App\Models\Departamento::orderBy('name')->get();
+        }
+
+        if ($tab === 'atividade-diaria') {
+            $month = $request->month ?? now()->format('Y-m');
+            [$year, $monthNum] = explode('-', $month);
+
+            $data['month'] = $month;
+            $data['calendar'] = app(\App\Services\ActivityCalendarService::class)->build($employee->id, $year, $monthNum);
         }
 
         return view("employees.tabs.{$tab}", $data);
