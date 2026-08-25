@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
-use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\PublicHoliday;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class PresenceLeaveReportService
 {
@@ -32,13 +33,27 @@ class PresenceLeaveReportService
             $workdays++;
         }
 
-        return $employees->map(function ($employee) use ($start, $end, $workdays) {
-            $presentDays = AttendanceLog::where('employee_id', $employee->id)
-                ->where('scan_type', 'tama')
-                ->whereBetween('scanned_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
-                ->selectRaw('DISTINCT DATE(scanned_at) as d')
-                ->get()
-                ->count();
+        // Prezensa/Atrasadu/Sai Sedu agora liu husi `fingerprint_raw_records`
+        // (dadus import Excel fingerprint) — la'ós `attendance_logs`
+        // (módulu kiosk/manuál, dezativadu husi import dezde arkitetura
+        // simplifikadu). Se tabela ida-ne'e seidauk instaladu, retorna 0
+        // sein erru (seguransa).
+        $hasFingerprintData = Schema::hasTable('fingerprint_raw_records');
+
+        return $employees->map(function ($employee) use ($start, $end, $workdays, $hasFingerprintData) {
+            $presentDays = 0;
+            $lateDays = 0;
+            $earlyDays = 0;
+
+            if ($hasFingerprintData) {
+                $base = DB::table('fingerprint_raw_records')
+                    ->where('employee_id', $employee->id)
+                    ->whereBetween('record_date', [$start->toDateString(), $end->toDateString()]);
+
+                $presentDays = (clone $base)->where('is_absent', false)->distinct()->count('record_date');
+                $lateDays = (clone $base)->where('is_late', true)->distinct()->count('record_date');
+                $earlyDays = (clone $base)->where('is_early_leave', true)->distinct()->count('record_date');
+            }
 
             $leaveDays = LeaveRequest::where('employee_id', $employee->id)
                 ->where('status', 'aprovadu')
@@ -58,6 +73,8 @@ class PresenceLeaveReportService
                 'present_days'  => $presentDays,
                 'leave_days'    => (int) $leaveDays,
                 'absent_days'   => $absentDays,
+                'late_days'     => $lateDays,
+                'early_days'    => $earlyDays,
                 'balance_total' => $totalBalance,
             ];
         });

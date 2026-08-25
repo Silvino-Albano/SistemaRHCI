@@ -211,8 +211,8 @@
 @endsection
 
 @section('extra-styles')
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
+<!-- <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css"> -->
 <style>
   #employeesTable_wrapper .dataTables_filter input,
   #employeesTable_wrapper .dataTables_length select { border-radius: 8px; border: 1px solid #dee2e6; padding: 4px 8px; }
@@ -243,12 +243,7 @@
 <script src="{{ asset('assets/js/dataTables.buttons.min.js') }}"></script>
 <script src="{{ asset('assets/js/buttons.bootstrap5.min.js') }}"></script>
 <script src="{{ asset('assets/js/buttons.colVis.min.js') }}"></script>
-<!-- <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script> -->
-<!-- <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script> -->
-<!-- <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script> -->
-<!-- <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.colVis.min.js"></script>  -->
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const table = $('#employeesTable').DataTable({

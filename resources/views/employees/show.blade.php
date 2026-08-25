@@ -74,6 +74,16 @@
       <i class="bi bi-calendar-check me-1"></i> Atividade Diária
     </a>
   </li>
+  <li class="nav-item">
+    <a href="?tab=prezensa" class="nav-link" data-tab="prezensa">
+      <i class="bi bi-fingerprint me-1"></i> Prezensa
+    </a>
+  </li>
+  <li class="nav-item">
+    <a href="?tab=avaliasaun-dezempenho" class="nav-link" data-tab="avaliasaun-dezempenho">
+      <i class="bi bi-star-fill me-1"></i> Avaliasaun Dezempeñu
+    </a>
+  </li>
 </ul>
 
 <div id="tabContentContainer" style="min-height:200px;">
@@ -174,7 +184,7 @@
 const EMPLOYEE_ID = {{ $employee->id }};
 const TAB_BASE_URL = '{{ url('/employees/'.$employee->id) }}';
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-const ALLOWED_TABS = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria'];
+const ALLOWED_TABS = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria', 'prezensa', 'avaliasaun-dezempenho'];
 
 async function loadTab(tabName, pushState = true) {
   if (!ALLOWED_TABS.includes(tabName)) tabName = 'identificacao';

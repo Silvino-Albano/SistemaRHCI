@@ -113,7 +113,7 @@
       <tr>
         <td>
           <div class="b-header-title">Kartaun Identifikasaun Ofisiál</div>
-          <div class="b-header-sub">Dokumentu ne'e propriedade Conselho de Imprensa. La bele transfere ba ema seluk.</div>
+          <div class="b-header-sub">Kartaun ne'e propriedade Conselho de Imprensa. La bele transfere ba ema seluk.</div>
         </td>
       </tr>
     </table>
@@ -140,7 +140,7 @@
                 </div>
                 <div class="b-sig-line">
                   <div class="b-sig-name">{{ $presidente->full_name ?? '—' }}</div>
-                  <div class="b-sig-label">Prezidente Konsellu</div>
+                  <div class="b-sig-label">Prezidente</div>
                 </div>
               </td>
             </tr>

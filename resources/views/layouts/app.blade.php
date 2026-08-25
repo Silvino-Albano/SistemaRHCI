@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/vendors/bootstrap-icons/bootstrap-icons.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-<!-- <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> -->
- <script src="{{ asset('assets/js/sweetalert2@11') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+ <!-- <script src="{{ asset('assets/js/sweetalert2@11') }}"></script> -->
 
 
 <style>
@@ -43,6 +43,7 @@
       @yield('content')
     </div>
   </main>
+    @include('partials.footer')
 </div>
 
 <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>

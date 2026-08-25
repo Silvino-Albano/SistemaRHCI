@@ -11,13 +11,24 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\DisciplinaryController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Admin\FingerprintImportController;
+use App\Http\Controllers\FingerprintPresenceReportController;
+use App\Http\Controllers\MonthlyHoursReportController;
+use App\Http\Controllers\PerformanceEvaluationController;
+use App\Http\Controllers\Admin\PerformanceEvaluationConfigController;
+use App\Http\Controllers\PerformanceEvaluationReportController;
+use App\Http\Controllers\Admin\BlockedIpController;
+
 /*
 |--------------------------------------------------------------------------
 | Rota Públiku
 |--------------------------------------------------------------------------
 | Login, logout, two-factor-challenge, etc rejistu automatikamente husi
 | Laravel Fortify (composer require laravel/fortify) — la presiza rejistu
-| iha fatin ida-ne'e.
+| iha fatin ida-ne'e. Fortify UZA automátiku `RateLimiter::for('login', ...)`
+| ne'ebé ita define iha AppServiceProvider — entaun login JÁ protejidu
+| SEIN presiza rota manuál ida-ne'e. (⚠️ FAVOR LA hatama Route::post('/login',...)
+| manuál — Fortify ona rejistu rota ne'e, dobra sei kauza erru "rota dupla".)
 */
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -26,15 +37,17 @@ Route::get('/', fn () => redirect()->route('dashboard'));
 |--------------------------------------------------------------------------
 | Estasaun Prezensa (Kiosk) — PÚBLIKU, la presiza login individuál.
 | Seguransa liu husi "device_key" (scan_devices.api_key), la'ós auth user.
+| ⚠️ THROTTLE atualiza: uza limiter NAMED 'scan-api' (config/security.php,
+| ajustável .env) la'ós inline "throttle:60,1"/"throttle:20,1" fixu.
 |--------------------------------------------------------------------------
 */
 Route::get('/attendance/scan-station', [\App\Http\Controllers\AttendanceScanController::class, 'station'])->name('attendance.scan-station');
-Route::post('/attendance/scan', [\App\Http\Controllers\AttendanceScanController::class, 'scan'])->middleware('throttle:60,1')->name('attendance.scan.process');
-Route::post('/api/fingerprint/sync', [\App\Http\Controllers\FingerprintSyncController::class, 'sync'])->middleware('throttle:20,1')->name('fingerprint.sync');
+Route::post('/attendance/scan', [\App\Http\Controllers\AttendanceScanController::class, 'scan'])->middleware('throttle:scan-api')->name('attendance.scan.process');
+Route::post('/api/fingerprint/sync', [\App\Http\Controllers\FingerprintSyncController::class, 'sync'])->middleware('throttle:scan-api')->name('fingerprint.sync');
 
 /*
 |--------------------------------------------------------------------------
-| Verifikasaun ID Card — PÚBLIKU, kualker ema bele scan QR ho telemóvel
+| Verifikasaun ID Card + Dashboard Públiku — PÚBLIKU (intensionál)
 |--------------------------------------------------------------------------
 */
 Route::get('/verify/{qrCode}', [\App\Http\Controllers\VerifyIdCardController::class, 'show'])->middleware('throttle:30,1')->name('id-cards.verify');
@@ -78,6 +91,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/id-cards/list-data', [\App\Http\Controllers\IdCardManagementController::class, 'listData'])->name('id-cards.list-data');
         Route::get('/id-cards/{employee}/preview', [\App\Http\Controllers\IdCardManagementController::class, 'preview'])->name('id-cards.preview');
         Route::get('/id-cards/export-excel', [\App\Http\Controllers\IdCardManagementController::class, 'exportExcel'])->name('id-cards.export-excel');
+
+        // Avaliasaun Dezempeñu — CRUD kompletu (rejistu úniku, la'ós dobra)
+        Route::post('/employees/{employee}/avaliasaun', [PerformanceEvaluationController::class, 'store'])->name('employees.avaliasaun.store');
+        Route::put('/employees/{employee}/avaliasaun/{evaluation}', [PerformanceEvaluationController::class, 'update'])->name('employees.avaliasaun.update');
+        Route::delete('/employees/{employee}/avaliasaun/{evaluation}', [PerformanceEvaluationController::class, 'destroy'])->name('employees.avaliasaun.destroy');
+        Route::get('/employees/{employee}/avaliasaun/{evaluation}/pdf', [PerformanceEvaluationController::class, 'exportPdf'])->name('employees.avaliasaun.pdf');
+        Route::get('/reports/avaliasaun-dezempenho', [PerformanceEvaluationReportController::class, 'index'])->name('reports.avaliasaun-dezempenho');
+
+        // Prezensa (Import Fingerprint) — ⚠️ FIX: antes públiku sein login,
+        // agora SEGURU (management deit) — mesmu nível access hanesan
+        // reports.presenca-lisensa
+        Route::get('/reports/prezensa-import', [FingerprintPresenceReportController::class, 'index'])->name('reports.prezensa-import');
+        Route::get('/reports/prezensa-import/{employee}', [FingerprintPresenceReportController::class, 'detail'])->name('reports.prezensa-import.detail');
+
+        // Lista Kalkulasaun Oras Servisu (automatizasaun DRH) — ⚠️ FIX:
+        // naran rota korrije ba 'oras-servisu' (kompatível ho sidebar/
+        // controller/view atuál); hasai rota '.show' antigu (método
+        // 'show' LA EXISTE iha MonthlyHoursReportController — rota morto).
+        Route::get('/reports/monthly-hours', [MonthlyHoursReportController::class, 'index'])->name('reports.monthly-hours');
+        Route::get('/reports/oras-servisu', [MonthlyHoursReportController::class, 'index'])->name('reports.oras-servisu');
+        Route::get('/reports/oras-servisu/export-excel', [MonthlyHoursReportController::class, 'exportExcel'])->name('reports.oras-servisu.export-excel');
     });
 
     // Departamentu — haree deit ba hotu-hotu
@@ -94,7 +128,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/attendance/monthly', [AttendanceController::class, 'monthly'])->name('attendance.monthly');
     Route::get('/attendance/export-excel', [AttendanceController::class, 'exportExcel'])->name('attendance.export-excel');
     Route::get('/attendance/export-pdf', [AttendanceController::class, 'exportPdf'])->name('attendance.export-pdf');
-
 
     // Pedidu Lisensa — hotu-hotu bele husu; aprova/rejeita restrinji iha baixu
     Route::get('/leaves', [LeaveController::class, 'index'])->name('leaves.index');
@@ -116,7 +149,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/activities/export-pdf', [\App\Http\Controllers\DailyActivityController::class, 'exportPdf'])->name('activities.export-pdf');
 
     // Prosesu Disciplinar
-
     Route::get('/disciplinary', [DisciplinaryController::class, 'index'])->name('disciplinary.index');
     Route::get('/disciplinary/{case}', [DisciplinaryController::class, 'show'])->name('disciplinary.show');
     Route::get('/disciplinary/documents/{document}', [DisciplinaryController::class, 'viewDocument'])->name('disciplinary.documents.view');
@@ -126,10 +158,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // EXKLUÍDU husi grupu ida-ne'e (Controller mós verifika fila-fali).
     Route::middleware('role:xefe_departamento,diretor,diretor_executivo,presidente,conselheiro,fiskal_unico,diretor_rh,admin,funcionario_experiente')->group(function () {
         Route::post('/disciplinary', [DisciplinaryController::class, 'store'])->name('disciplinary.store');
-       
     });
-     Route::post('/disciplinary/{case}/actions', [DisciplinaryController::class, 'addAction'])->name('disciplinary.action.store');
-     Route::post('/disciplinary/{case}/documents', [DisciplinaryController::class, 'uploadDocument'])->name('disciplinary.documents.upload');
+    Route::post('/disciplinary/{case}/actions', [DisciplinaryController::class, 'addAction'])->name('disciplinary.action.store');
+    Route::post('/disciplinary/{case}/documents', [DisciplinaryController::class, 'uploadDocument'])->name('disciplinary.documents.upload');
 
     // Desizaun final — mesak DRH/Diretor Ezekutivu/Prezidente/Admin (Controller
     // aplika regra adisionál: "demissao" mesak Diretor Ezekutivu/Prezidente/Admin).
@@ -177,7 +208,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
     });
 
-    // Aprova/rejeita lisensa — DIRETÓR no PREZIDENTE deit (konsellu mesak monitora)
     // Aprova/rejeita lisensa — kontrolador rasik mak verifika "só manager diretu mak bele aprova"
     Route::middleware('role:xefe_departamento,diretor,diretor_executivo,presidente,fiskal_unico,diretor_rh,admin')->group(function () {
         Route::post('/leaves/{leave}/approve', [LeaveController::class, 'approve'])->name('leaves.approve');
@@ -193,7 +223,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
         Route::get('/reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
-
     });
 
     /*
@@ -210,7 +239,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     /*
     |--------------------------------------------------------------------
-    | ADMINISTRASAUN — Registu Uzuáriu + Role/Permissaun (admin deit)
+    | ADMINISTRASAUN — Registu Uzuáriu, Role/Permissaun, Avaliasaun Config,
+    | IP Bloke, Import Fingerprint (hotu-hotu Admin deit — KONSOLIDADU
+    | iha 1 grupu ida deit, la'ós espalla/dobra iha vários fatin)
     |--------------------------------------------------------------------
     */
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -229,6 +260,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/permissions',           [\App\Http\Controllers\Admin\PermissionController::class, 'index'])->name('permissions.index');
         Route::post('/permissions',          [\App\Http\Controllers\Admin\PermissionController::class, 'store'])->name('permissions.store');
         Route::delete('/permissions/{permission}', [\App\Http\Controllers\Admin\PermissionController::class, 'destroy'])->name('permissions.destroy');
+
+        // Avaliasaun Dezempeñu — Konfigurasaun eskala (CRUD kompletu, versionadu)
+        Route::get('/avaliasaun-config', [PerformanceEvaluationConfigController::class, 'index'])->name('avaliasaun-config.index');
+        Route::get('/avaliasaun-config/create', [PerformanceEvaluationConfigController::class, 'create'])->name('avaliasaun-config.create');
+        Route::post('/avaliasaun-config', [PerformanceEvaluationConfigController::class, 'store'])->name('avaliasaun-config.store');
+        Route::get('/avaliasaun-config/{id}/edit', [PerformanceEvaluationConfigController::class, 'edit'])->name('avaliasaun-config.edit');
+        Route::put('/avaliasaun-config/{id}', [PerformanceEvaluationConfigController::class, 'update'])->name('avaliasaun-config.update');
+        Route::delete('/avaliasaun-config/{id}', [PerformanceEvaluationConfigController::class, 'destroy'])->name('avaliasaun-config.destroy');
+        Route::post('/avaliasaun-config/{id}/set-active', [PerformanceEvaluationConfigController::class, 'setActive'])->name('avaliasaun-config.set-active');
+
+        // IP Bloke Automátiku
+        Route::get('/blocked-ips', [BlockedIpController::class, 'index'])->name('blocked-ips.index');
+        Route::post('/blocked-ips/{ip}/unblock', [BlockedIpController::class, 'unblock'])->name('blocked-ips.unblock');
+
+        // Import Prezensa Fingerprint
+        Route::get('/fingerprint-import', [FingerprintImportController::class, 'index'])->name('fingerprint-import.index');
+        Route::post('/fingerprint-import', [FingerprintImportController::class, 'store'])->name('fingerprint-import.store');
     });
 
     /*

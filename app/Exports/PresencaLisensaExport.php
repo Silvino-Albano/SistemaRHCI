@@ -30,7 +30,8 @@ class PresencaLisensaExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             'Kódigu', 'Naran', 'Departamentu/Diresaun', 'Loron Servisu',
-            'Loron Prezensa', 'Loron Lisensa', 'Loron Falta (la explika)', 'Balansu Lisensa Total',
+            'Loron Prezensa', 'Loron Lisensa', 'Loron Falta (la explika)',
+            'Loron Atrasadu', 'Loron Sai Sedu', 'Balansu Lisensa Total',
         ];
     }
 
@@ -46,6 +47,8 @@ class PresencaLisensaExport implements FromCollection, WithHeadings, WithMapping
             $row['present_days'],
             $row['leave_days'],
             $row['absent_days'],
+            $row['late_days'] ?? 0,
+            $row['early_days'] ?? 0,
             $row['balance_total'],
         ];
     }

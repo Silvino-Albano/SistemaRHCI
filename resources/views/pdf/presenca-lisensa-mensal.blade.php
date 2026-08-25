@@ -33,6 +33,8 @@
         <th>Prezensa</th>
         <th>Lisensa</th>
         <th>Falta (la explika)</th>
+        <th>Atrasadu</th>
+        <th>Sai Sedu</th>
         <th>Balansu Lisensa</th>
       </tr>
     </thead>
@@ -47,10 +49,12 @@
           <td>{{ $row['present_days'] }}</td>
           <td>{{ $row['leave_days'] }}</td>
           <td>{{ $row['absent_days'] }}</td>
+          <td>{{ $row['late_days'] ?? 0 }}</td>
+          <td>{{ $row['early_days'] ?? 0 }}</td>
           <td>{{ $row['balance_total'] }}</td>
         </tr>
       @empty
-        <tr><td colspan="8">Seidauk iha dadus.</td></tr>
+        <tr><td colspan="10">Seidauk iha dadus.</td></tr>
       @endforelse
     </tbody>
   </table>

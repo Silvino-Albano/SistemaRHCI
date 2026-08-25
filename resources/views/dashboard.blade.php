@@ -8,7 +8,7 @@
     <div class="page-heading-copy">
       <div>
         <p class="eyebrow mb-1">Dashboard</p>
-        <h1 class="h3 mb-1">Bem-vindu fila, {{ auth()->user()->name }}</h1>
+        <h1 class="h3 mb-1">Bem-vindu Fali, {{ auth()->user()->name }}</h1>
         <p class="text-muted mb-0">{{ now()->translatedFormat('l, d \d\e F Y') }}</p>
       </div>
     </div>

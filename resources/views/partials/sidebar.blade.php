@@ -16,23 +16,7 @@
       <span class="nav-text">Dashboard</span>
     </a>
 
-    {{-- ═══════════ LINK DIRETU: PEDIDU LISENSA ═══════════ --}}
-    {{-- Frequente uzadu husi hotu-hotu user (submete/aprova) — link diretu
-         (la'ós grupu) atu evita click adisionál "expande". --}}
-    <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
-      <span class="nav-icon"><i class="bi bi-calendar2-check-fill"></i></span>
-      <span class="nav-text">Pedidu Lisensa</span>
-      @if(($pendingLeaveCount ?? 0) > 0)
-        <span class="badge text-bg-danger ms-auto">{{ $pendingLeaveCount }}</span>
-      @endif
-    </a>
-
-    {{-- ═══════════ LINK DIRETU: PROSESU DISIPLINÁR ═══════════ --}}
-    <a href="{{ route('disciplinary.index') }}" class="nav-link {{ request()->routeIs('disciplinary.*') ? 'active' : '' }}">
-      <span class="nav-icon"><i class="bi bi-exclamation-octagon-fill"></i></span>
-      <span class="nav-text">Prosesu Disiplinár</span>
-    </a>
-
+    
     {{-- ═══════════ MÓDULU: FUNSIONÁRIU ═══════════ --}}
     {{-- Mesak dadus/rejistu funsionáriu rasik (naran, ID, kartaun) — la'ós
          estrutura organizasaun (haree módulu "Organizasaun" iha okos). --}}
@@ -55,6 +39,68 @@
         </div>
       </div>
     </div>
+
+       {{-- ═══════════ MÓDULU:  ATIVIDADE ═══════════ --}}
+    {{-- Auto-servisu diáriu (rejistu atividade) — mesak
+         aksaun loron-loron, separadu husi "Relatóriu" (análise/kompilasaun). --}}
+    @php
+      $groupPrezensaActive = request()->routeIs('attendance.*', 'activities.*');
+    @endphp
+    <div class="nav-group">
+      <a href="#navGroupPrezensa" class="nav-link nav-group-toggle {{ $groupPrezensaActive ? 'active' : '' }}"
+         data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupPrezensaActive ? 'true' : 'false' }}">
+        <span class="nav-icon"><i class="bi bi-calendar-check-fill"></i></span>
+        <span class="nav-text">Ficha Trabalho</span>
+        <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
+      </a>
+      <div class="collapse {{ $groupPrezensaActive ? 'show' : '' }}" id="navGroupPrezensa">
+        <div class="nav-submenu">
+          <!-- <a href="{{ route('attendance.index') }}" class="nav-link nav-sublink {{ request()->routeIs('attendance.*') ? 'active' : '' }}">Prezensa</a> -->
+          <a href="{{ route('activities.index') }}" class="nav-link nav-sublink {{ request()->routeIs('activities.*') ? 'active' : '' }}">Atividade Diária</a>
+        </div>
+      </div>
+    </div>
+
+    {{-- ═══════════ LINK DIRETU: PEDIDU LISENSA ═══════════ --}}
+    {{-- Frequente uzadu husi hotu-hotu user (submete/aprova) — link diretu
+         (la'ós grupu) atu evita click adisionál "expande". --}}
+    <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="bi bi-calendar2-check-fill"></i></span>
+      <span class="nav-text">Pedidu Lisensa</span>
+      @if(($pendingLeaveCount ?? 0) > 0)
+        <span class="badge text-bg-danger ms-auto">{{ $pendingLeaveCount }}</span>
+      @endif
+    </a>
+
+ {{-- ═══════════ Avaliasaun Desempenhu ═══════════ --}}
+@if(auth()->user()->isXefeDepartamento() || auth()->user()->isDiretor() || auth()->user()->isTopLevel() || auth()->user()->isAdmin() || auth()->user()->isFuncionarioExperiente())
+  @php
+    $groupAvaliasaunActive = request()->routeIs('reports.avaliasaun-dezempenho*', 'admin.avaliasaun-config.*');
+  @endphp
+  <div class="nav-group">
+    <a href="#navGroupAvaliasaun" class="nav-link nav-group-toggle {{ $groupAvaliasaunActive ? 'active' : '' }}"
+       data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupAvaliasaunActive ? 'true' : 'false' }}">
+      <span class="nav-icon"><i class="bi bi-star-fill"></i></span>
+      <span class="nav-text">Avaliasaun Dezempeñu</span>
+      <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
+    </a>
+    <div class="collapse {{ $groupAvaliasaunActive ? 'show' : '' }}" id="navGroupAvaliasaun">
+      <div class="nav-submenu">
+        <a href="{{ route('reports.avaliasaun-dezempenho') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.avaliasaun-dezempenho*') ? 'active' : '' }}">Relatóriu & Gráfiku</a>
+        @if(auth()->user()->isAdmin())
+          <a href="{{ route('admin.avaliasaun-config.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.avaliasaun-config.*') ? 'active' : '' }}">Konfigurasaun Eskala</a>
+        @endif
+      </div>
+    </div>
+  </div>
+@endif
+
+    {{-- ═══════════ LINK DIRETU: PROSESU DISIPLINÁR ═══════════ --}}
+    <a href="{{ route('disciplinary.index') }}" class="nav-link {{ request()->routeIs('disciplinary.*') ? 'active' : '' }}">
+      <span class="nav-icon"><i class="bi bi-exclamation-octagon-fill"></i></span>
+      <span class="nav-text">Prosesu Disiplinár</span>
+    </a>
+
 
     {{-- ═══════════ MÓDULU: ORGANIZASAUN ═══════════ --}}
     {{-- Estrutura organizasaun no karreira funsionáriu públiku (referénsia/
@@ -80,26 +126,7 @@
       </div>
     </div>
 
-    {{-- ═══════════ MÓDULU: PREZENSA & ATIVIDADE ═══════════ --}}
-    {{-- Auto-servisu diáriu (check-in/check-out, rejistu atividade) — mesak
-         aksaun loron-loron, separadu husi "Relatóriu" (análise/kompilasaun). --}}
-    @php
-      $groupPrezensaActive = request()->routeIs('attendance.*', 'activities.*');
-    @endphp
-    <div class="nav-group">
-      <a href="#navGroupPrezensa" class="nav-link nav-group-toggle {{ $groupPrezensaActive ? 'active' : '' }}"
-         data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupPrezensaActive ? 'true' : 'false' }}">
-        <span class="nav-icon"><i class="bi bi-calendar-check-fill"></i></span>
-        <span class="nav-text">Prezensa & Atividade</span>
-        <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
-      </a>
-      <div class="collapse {{ $groupPrezensaActive ? 'show' : '' }}" id="navGroupPrezensa">
-        <div class="nav-submenu">
-          <a href="{{ route('attendance.index') }}" class="nav-link nav-sublink {{ request()->routeIs('attendance.*') ? 'active' : '' }}">Prezensa</a>
-          <a href="{{ route('activities.index') }}" class="nav-link nav-sublink {{ request()->routeIs('activities.*') ? 'active' : '' }}">Atividade Diária</a>
-        </div>
-      </div>
-    </div>
+ 
 
     {{-- ═══════════ MÓDULU: RELATÓRIU (jestaun/topo deit) ═══════════ --}}
     {{-- Análise/kompilasaun (la'ós auto-servisu diáriu) — mesak visível ba
@@ -108,6 +135,30 @@
       @php
         $groupRelatorioActive = request()->routeIs('reports.*');
       @endphp
+
+
+
+@if(auth()->user()->isAdmin() || auth()->user()->isFuncionarioExperiente() || auth()->user()->isTopLevel())
+      @php
+        $groupAdminActive = request()->routeIs('admin.users.*','admin.roles.*','admin.permissions.*','admin.holidays.*','admin.scan-devices.*','admin.audit-log.*');
+      @endphp
+    <div class="nav-group">
+      <a href="#navGroupPrezensa" class="nav-link nav-group-toggle {{ $groupPrezensaActive ? 'active' : '' }}"
+         data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupPrezensaActive ? 'true' : 'false' }}">
+        <span class="nav-icon"><i class="bi bi-calendar-check-fill"></i></span>
+        <span class="nav-text">Prezensa</span>
+        <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
+      </a>
+      <div class="collapse {{ $groupPrezensaActive ? 'show' : '' }}" id="navGroupPrezensa">
+        <div class="nav-submenu">
+           @if(auth()->user()->isAdmin() || auth()->user()->isFuncionarioExperiente())
+              <a href="{{ route('admin.fingerprint-import.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.fingerprint-import.*') ? 'active' : '' }}">Import Prezensa Fingerprint</a>
+            @endif
+        </div>
+      </div>
+    </div>
+    @endif
+
       <div class="nav-group">
         <a href="#navGroupRelatorio" class="nav-link nav-group-toggle {{ $groupRelatorioActive ? 'active' : '' }}"
            data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupRelatorioActive ? 'true' : 'false' }}">
@@ -118,6 +169,8 @@
         <div class="collapse {{ $groupRelatorioActive ? 'show' : '' }}" id="navGroupRelatorio">
           <div class="nav-submenu">
             <a href="{{ route('reports.presenca-lisensa') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.presenca-lisensa*') ? 'active' : '' }}">Prezensa/Lisensa</a>
+            <a href="{{ route('reports.prezensa-import') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.prezensa-import*') ? 'active' : '' }}">Prezensa (Import Fingerprint)</a>
+            <a href="{{ route('reports.monthly-hours') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.monthly-hours*') ? 'active' : '' }}">Kalkulasaun Oras Servisu</a>
             @if(auth()->user()->isTopLevel() || auth()->user()->isAdmin())
               <a href="{{ route('reports.index') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.index') ? 'active' : '' }}">Relatóriu Ezekutivu</a>
             @endif
@@ -129,11 +182,11 @@
     {{-- ═══════════ MÓDULU: JESTAUN RH (management deit) ═══════════ --}}
     @if(auth()->user()->isManagement())
       @php $groupJestaunActive = request()->routeIs('payroll.*','recruitment.*'); @endphp
-      <div class="nav-group">
+      <!-- <div class="nav-group">
         <a href="#navGroupJestaun" class="nav-link nav-group-toggle {{ $groupJestaunActive ? 'active' : '' }}"
            data-bs-toggle="collapse" role="button" aria-expanded="{{ $groupJestaunActive ? 'true' : 'false' }}">
           <span class="nav-icon"><i class="bi bi-cash-coin"></i></span>
-          <span class="nav-text">Recrutamento</span>
+          <span class="nav-text">Jestaun RH</span>
           <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
         </a>
         <div class="collapse {{ $groupJestaunActive ? 'show' : '' }}" id="navGroupJestaun">
@@ -142,8 +195,10 @@
             <a href="{{ route('recruitment.index') }}" class="nav-link nav-sublink {{ request()->routeIs('recruitment.*') ? 'active' : '' }}">Rekrutamentu</a>
           </div>
         </div>
-      </div>
+      </div> -->
     @endif
+
+
 
     {{-- ═══════════ MÓDULU: ADMINISTRASAUN ═══════════ --}}
     @if(auth()->user()->isAdmin() || auth()->user()->isFuncionarioExperiente() || auth()->user()->isTopLevel())
@@ -157,19 +212,24 @@
           <span class="nav-text">Administrasaun</span>
           <span class="nav-caret ms-auto"><i class="bi bi-chevron-down"></i></span>
         </a>
+
+        
         <div class="collapse {{ $groupAdminActive ? 'show' : '' }}" id="navGroupAdmin">
           <div class="nav-submenu">
             @if(auth()->user()->isAdmin())
-              <a href="{{ route('admin.users.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">Registu Uzuáriu</a>
-              <a href="{{ route('admin.roles.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*') ? 'active' : '' }}">Role & Permissaun</a>
+            <a href="{{ route('admin.users.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">Registu Uzuáriu</a>
+            <a href="{{ route('admin.roles.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*') ? 'active' : '' }}">Role & Permissaun</a>
             @endif
             @if(auth()->user()->isAdmin() || auth()->user()->isFuncionarioExperiente())
-              <a href="{{ route('admin.holidays.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.holidays.*') ? 'active' : '' }}">Kalendáriu Feriadu</a>
-              <a href="{{ route('admin.scan-devices.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.scan-devices.*') ? 'active' : '' }}">Estasaun Scan</a>
+            <a href="{{ route('admin.holidays.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.holidays.*') ? 'active' : '' }}">Kalendáriu Feriadu</a>
+            <a href="{{ route('admin.scan-devices.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.scan-devices.*') ? 'active' : '' }}">Estasaun Scan</a>
+            <!-- <a href="{{ route('admin.fingerprint-import.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.fingerprint-import.*') ? 'active' : '' }}">Import Prezensa Fingerprint</a> -->
+            <a href="{{ route('admin.avaliasaun-config.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.avaliasaun-config.*') ? 'active' : '' }}">Konfig. Avaliasaun Dezempeñu</a>
             @endif
             @if(auth()->user()->isAdmin() || auth()->user()->isTopLevel() || auth()->user()->isFuncionarioExperiente())
-              <a href="{{ route('admin.audit-log.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.audit-log.*') ? 'active' : '' }}">Auditoria</a>
+            <a href="{{ route('admin.audit-log.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.audit-log.*') ? 'active' : '' }}">Auditoria</a>
             @endif
+            <a href="{{ route('admin.blocked-ips.index') }}" class="nav-link nav-sublink {{ request()->routeIs('admin.blocked-ips.*') ? 'active' : '' }}">IP Bloke Automátiku</a>
           </div>
         </div>
       </div>

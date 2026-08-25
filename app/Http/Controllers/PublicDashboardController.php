@@ -26,23 +26,32 @@ class PublicDashboardController extends Controller
             $porKresimentu = DB::table('v_public_headcount_growth')->orderBy('year')->get();
 
             $totalEmployees = $overview->total_employees ?? 0;
-            $attendanceRate = $totalEmployees ? round(($overview->present_today ?? 0) / $totalEmployees * 100) : 0;
             $activityRate = $totalEmployees ? round(($overview->activity_logged_today ?? 0) / $totalEmployees * 100) : 0;
 
+            // Taxa Prezensa MENSÁL (la'ós "ohin") — bazeia fulan ne'ebé ONA
+            // importadu ikus liu husi Excel fingerprint (dezde import sai
+            // rotina mensál, "prezensa ohin" la iha sensu ona).
+            $latestAttendance = DB::table('v_public_attendance_monthly')->first();
+            $attendanceRate = $latestAttendance->presence_rate ?? null;
+            $attendancePeriodLabel = $latestAttendance
+                ? \Carbon\Carbon::parse($latestAttendance->period)->translatedFormat('F Y')
+                : null;
+
             return [
-                'overview'         => $overview,
-                'totalEmployees'   => $totalEmployees,
-                'attendanceRate'   => $attendanceRate,
-                'activityRate'     => $activityRate,
-                'porDiresaun'      => $porDiresaun,
-                'porGrau'          => $porGrau,
-                'porTipuEmprego'   => $porTipuEmprego,
-                'porJenero'        => $porJenero,
-                'porIdade'         => $porIdade,
-                'porHabilitasaun'  => $porHabilitasaun,
-                'porTempuServisu'  => $porTempuServisu,
-                'porKresimentu'    => $porKresimentu,
-                'geradaAs'         => now()->format('d/m/Y H:i'),
+                'overview'              => $overview,
+                'totalEmployees'        => $totalEmployees,
+                'attendanceRate'        => $attendanceRate,
+                'attendancePeriodLabel' => $attendancePeriodLabel,
+                'activityRate'          => $activityRate,
+                'porDiresaun'           => $porDiresaun,
+                'porGrau'               => $porGrau,
+                'porTipuEmprego'        => $porTipuEmprego,
+                'porJenero'             => $porJenero,
+                'porIdade'              => $porIdade,
+                'porHabilitasaun'       => $porHabilitasaun,
+                'porTempuServisu'       => $porTempuServisu,
+                'porKresimentu'         => $porKresimentu,
+                'geradaAs'              => now()->format('d/m/Y H:i'),
             ];
         });
 

@@ -259,7 +259,7 @@ class EmployeeController extends Controller
             abort(403);
         }
 
-        $allowedTabs = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria'];
+        $allowedTabs = ['identificacao', 'grau', 'posicao', 'habilitasaun', 'foto-asinatura', 'documentos', 'atividade-diaria', 'prezensa', 'avaliasaun-dezempenho'];
         abort_unless(in_array($tab, $allowedTabs), 404);
 
         $data = ['employee' => $employee];
@@ -280,6 +280,25 @@ class EmployeeController extends Controller
 
             $data['month'] = $month;
             $data['calendar'] = app(\App\Services\ActivityCalendarService::class)->build($employee->id, $year, $monthNum);
+        }
+
+        if ($tab === 'prezensa') {
+            $month = $request->month ?? now()->format('Y-m');
+            [$year, $monthNum] = explode('-', $month);
+
+            $calendarService = app(\App\Services\AttendanceCalendarService::class);
+            $data['month'] = $month;
+            $data['calendar'] = $calendarService->build($employee->id, $year, $monthNum);
+            $data['trend'] = $calendarService->monthlyRateTrend($employee->id, 6);
+        }
+
+        if ($tab === 'avaliasaun-dezempenho') {
+            $service = app(\App\Services\PerformanceEvaluationService::class);
+            $data['history'] = $service->history($employee);
+            $data['factorSet'] = $service->factorSetForEmployee($employee);
+            $data['factors'] = \App\Models\PerformanceEvaluationFactor::forSet($data['factorSet']);
+            $data['config'] = $service->getConfig();
+            $data['canEvaluate'] = ! $request->user()->isFuncionario();
         }
 
         return view("employees.tabs.{$tab}", $data);

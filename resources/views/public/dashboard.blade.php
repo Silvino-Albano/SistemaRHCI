@@ -21,49 +21,104 @@
 <meta property="og:url" content="{{ url()->current() }}">
 <meta name="twitter:card" content="summary">
 
-<title>Dashboard Públiku — Conselho de Imprensa</title>
+<title>Dashboard Público — Conselho de Imprensa Timor-Leste</title>
 <style>
+  :root {
+    --brand-blue: #0093DD;
+    --brand-blue-dark: #005E91;
+    --brand-blue-deep: #003A5C;
+    --brand-gold: #F8C300;
+    --brand-gold-dark: #C99A00;
+    --brand-dark: #1F1A17;
+    --ink: #1F1A17;
+    --ink-soft: #4a4540;
+    --bg-tint-blue: #EAF6FD;
+    --bg-tint-gold: #FFF8E1;
+    --card-shadow: 0 6px 22px rgba(0,58,92,.09);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#eef3f2; color:#122446; }
+  body {
+    margin:0; font-family:'Segoe UI',Arial,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,147,221,.08), transparent 45%),
+      radial-gradient(circle at 100% 10%, rgba(248,195,0,.10), transparent 40%),
+      #f4f8fb;
+  }
 
-  .top-banner { background:#F5B942; padding:26px 36px; display:flex; align-items:center; justify-content:space-between; }
-  .top-banner h1 { font-size:1.9rem; font-weight:800; margin:0; letter-spacing:.5px; }
+  .top-banner {
+    background: linear-gradient(120deg, var(--brand-blue-deep) 0%, var(--brand-blue) 65%, #00A8E8 100%);
+    padding: 30px 40px; display:flex; align-items:center; justify-content:space-between;
+    box-shadow: 0 4px 18px rgba(0,58,92,.25);
+    position: relative;
+    border-bottom: 5px solid var(--brand-gold);
+  }
+  .top-banner h1 {
+    font-size:1.85rem; font-weight:800; margin:0; letter-spacing:.4px; color:#fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .top-banner h1 span { color: var(--brand-gold); }
   .top-banner .badge-logo { display:flex; flex-direction:column; align-items:center; }
-  .top-banner .badge-logo img { width:56px; height:56px; border-radius:50%; background:#fff; padding:4px; }
-  .top-banner .badge-logo span { font-size:.7rem; font-weight:700; margin-top:4px; }
+  .top-banner .badge-logo img {
+    width:64px; height:64px; border-radius:50%; background:#fff; padding:5px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25); border: 2px solid var(--brand-gold);
+  }
+  .top-banner .badge-logo span {
+    font-size:.72rem; font-weight:700; margin-top:6px; color:#fff;
+    background: rgba(0,0,0,.2); padding: 2px 10px; border-radius: 20px;
+  }
 
-  .grid { display:grid; grid-template-columns: 1fr 1.15fr 1.3fr; gap:16px; padding:18px; max-width:1300px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns: 1fr 1.15fr 1.3fr; gap:18px; padding:22px; max-width:1320px; margin:0 auto; }
   @media (max-width:1000px){ .grid{ grid-template-columns:1fr; } }
 
-  .col { display:flex; flex-direction:column; gap:16px; }
+  .col { display:flex; flex-direction:column; gap:18px; }
 
-  .panel { background:#cdeee7; border-radius:10px; padding:18px; }
-  .panel.alt { background:#fdf1de; }
-  .panel.white { background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .panel {
+    background:#fff; border-radius:14px; padding:20px;
+    box-shadow: var(--card-shadow);
+    border-top: 4px solid var(--brand-blue);
+  }
+  .panel.alt { border-top-color: var(--brand-gold); }
+  .panel.white { border-top-color: #dfe7ec; }
 
-  .section-tag { display:inline-block; background:#F5B942; color:#122446; font-weight:800; font-size:.8rem; padding:5px 14px; border-radius:5px; margin-bottom:14px; text-transform:uppercase; letter-spacing:.5px; }
+  .section-tag {
+    display:inline-block; background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+    color:#fff; font-weight:800; font-size:.78rem; padding:6px 16px; border-radius:20px;
+    margin-bottom:16px; text-transform:uppercase; letter-spacing:.6px;
+    box-shadow: 0 3px 8px rgba(0,147,221,.35);
+  }
+  .section-tag.gold { background: linear-gradient(120deg, var(--brand-gold), var(--brand-gold-dark)); color: var(--brand-dark); box-shadow: 0 3px 8px rgba(248,195,0,.4); }
 
-  .big-number { font-size:3.2rem; font-weight:800; color:#122446; line-height:1; }
-  .big-label { font-size:.95rem; font-weight:700; margin-top:4px; color:#122446; }
+  .big-number {
+    font-size:3.3rem; font-weight:800; line-height:1;
+    background: linear-gradient(120deg, var(--brand-blue-deep), var(--brand-blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .big-label { font-size:.95rem; font-weight:700; margin-top:6px; color:var(--ink); }
 
   .gauge-wrap { text-align:center; margin-top:6px; }
   .gauge-wrap svg { width:170px; height:100px; }
   .gauge-value { font-size:1.8rem; font-weight:800; margin-top:-38px; }
-  .gauge-label { font-size:.85rem; font-weight:700; color:#122446; margin-top:2px; }
+  .gauge-label { font-size:.85rem; font-weight:700; color:var(--ink); margin-top:2px; }
 
   canvas { max-width:100%; }
 
-  .stat-title { font-size:1.3rem; font-weight:800; color:#122446; margin-bottom:4px; }
-  .stat-sub { font-size:.85rem; color:#5b6b74; }
+  .stat-title { font-size:1.35rem; font-weight:800; color:var(--brand-blue-deep); margin-bottom:4px; }
+  .stat-sub { font-size:.85rem; color:var(--ink-soft); }
 
-  .footer-note { text-align:center; color:#8a97a0; font-size:.78rem; padding:24px; }
-  .footer-note a { color:#1D5CA6; text-decoration:none; font-weight:600; }
+  .chart-heading { font-weight:800; margin-bottom:10px; color: var(--brand-blue-deep); font-size:.95rem; }
+
+  .footer-note {
+    text-align:center; color:#7a8894; font-size:.78rem; padding:26px;
+    border-top: 1px solid #e2eaf0; margin-top: 10px; background: #fff;
+  }
+  .footer-note a { color:var(--brand-blue); text-decoration:none; font-weight:700; }
+  .footer-note a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 
   <div class="top-banner">
-    <h1>DASHBOARD PÚBLIKU<br><span style="font-size:1rem;font-weight:600;">Conselho de Imprensa de Timor-Leste</span></h1>
+    <h1>DASHBOARD <span>PÚBLICO</span><br><span style="font-size:1rem;font-weight:600;color:rgba(255,255,255,.85);">Conselho de Imprensa de Timor-Leste</span></h1>
     <div class="badge-logo">
       <img src="{{ asset('images/logo-conselho.png') }}" alt="Conselho de Imprensa">
       <span>{{ now()->translatedFormat('F Y') }}</span>
@@ -83,10 +138,17 @@
         <div class="big-label">Diresaun</div>
 
         <div style="margin-top:22px;">
-          <div class="gauge-wrap">
-            <canvas id="gaugePrezensa"></canvas>
-            <div class="gauge-label">Taxa Prezensa Ohin</div>
-          </div>
+          @if($attendanceRate !== null)
+            <div class="gauge-wrap">
+              <canvas id="gaugePrezensa"></canvas>
+              <div class="gauge-label">Taxa Prezensa — {{ $attendancePeriodLabel }}</div>
+            </div>
+          @else
+            <div class="gauge-wrap" style="opacity:.55;">
+              <div style="font-size:2.2rem;">—</div>
+              <div class="gauge-label">Taxa Prezensa (seidauk iha dadus import)</div>
+            </div>
+          @endif
         </div>
         <div style="margin-top:14px;">
           <div class="gauge-wrap">
@@ -100,7 +162,7 @@
     <!-- ═══ KOLONA 2: TIPU EMPRÉGU + DIRESAUN ═══ -->
     <div class="col">
       <div class="panel alt">
-        <span class="section-tag" style="background:#e07a3f;color:#fff;">Tipu Emprégu</span>
+        <span class="section-tag gold">Tipu Emprégu</span>
         <canvas id="chartTipoEmprego" height="150"></canvas>
       </div>
 
@@ -111,15 +173,15 @@
       </div>
 
       <div class="panel alt">
-        <div style="font-weight:800;margin-bottom:10px;">Distribuisaun tuir Diresaun</div>
+        <div class="chart-heading">Distribuisaun tuir Diresaun</div>
         <canvas id="chartDiresaun" height="180"></canvas>
 
-        <div style="font-weight:800;margin:16px 0 8px;">Tempu Servisu (Anu)</div>
+        <div class="chart-heading" style="margin-top:18px;">Tempu Servisu (Anu)</div>
         <canvas id="chartTempuServisu" height="120"></canvas>
       </div>
 
       <div class="panel white">
-        <div style="font-weight:800;margin-bottom:4px;">Kresimentu Funsionáriu</div>
+        <div class="chart-heading">Kresimentu Funsionáriu</div>
         <div class="stat-sub" style="margin-bottom:10px;">Total admissaun foun kada tinan</div>
         <canvas id="chartKresimentu" height="160"></canvas>
       </div>
@@ -132,22 +194,22 @@
         <div class="big-number">{{ $overview->avg_age ?? '—' }}</div>
         <div class="big-label">Média Idade Funsionáriu</div>
 
-        <div style="font-weight:800;margin:18px 0 6px;">Idade (grupu)</div>
+        <div class="chart-heading" style="margin-top:18px;">Idade (grupu)</div>
         <canvas id="chartIdade" height="150"></canvas>
       </div>
 
       <div class="panel white">
-        <div style="font-weight:800;margin-bottom:8px;">Distribuisaun tuir Grau</div>
+        <div class="chart-heading">Distribuisaun tuir Grau</div>
         <canvas id="chartGrau" height="180"></canvas>
       </div>
 
       <div class="panel white">
-        <div style="font-weight:800;margin-bottom:8px;">Jéneru</div>
+        <div class="chart-heading">Jéneru</div>
         <canvas id="chartJenero" height="150"></canvas>
       </div>
 
       <div class="panel white">
-        <div style="font-weight:800;margin-bottom:8px;">Habilitasaun Akadémika</div>
+        <div class="chart-heading">Habilitasaun Akadémika</div>
         <canvas id="chartHabilitasaun" height="150"></canvas>
       </div>
     </div>
@@ -155,13 +217,17 @@
   </div>
 
   <div class="footer-note">
-    Atualiza automátikamente kada 5 minutu (husi PostgreSQL views) · última atualizasaun dadus: {{ $geradaAs }}<br>
+    Atualiza automátikamente kada 5 minutu· última atualizasaun dadus: {{ $geradaAs }}<br>
     Conselho de Imprensa de Timor-Leste © {{ date('Y') }} · <a href="{{ route('login') }}">Login Staff</a>
   </div>
- <script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
-<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script> -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
-const PALETTE = ['#1D5CA6','#D8A727','#2F6F5E','#C0392B','#7E57C2','#0E8388','#B8891E','#5B6B74'];
+const PALETTE = ['#0093DD','#F8C300','#1F1A17','#00B4D8','#FF8C42','#6A4C93','#2E8B57','#8D99AE'];
+const BRAND_BLUE = '#0093DD';
+const BRAND_BLUE_DEEP = '#005E91';
+const BRAND_GOLD = '#F8C300';
+const BRAND_DARK = '#1F1A17';
 
 function gauge(id, value, color) {
   new Chart(document.getElementById(id), {
@@ -178,7 +244,7 @@ function gauge(id, value, color) {
         const {ctx, chartArea:{width,height}} = chart;
         ctx.save();
         ctx.font = 'bold 22px Segoe UI';
-        ctx.fillStyle = '#122446';
+        ctx.fillStyle = '#1F1A17';
         ctx.textAlign = 'center';
         ctx.fillText(value + '%', width/2, height + 4);
         ctx.restore();
@@ -187,14 +253,16 @@ function gauge(id, value, color) {
   });
 }
 
-gauge('gaugePrezensa', {{ $attendanceRate }}, '#1D5CA6');
-gauge('gaugeAtividade', {{ $activityRate }}, '#2F6F5E');
+@if($attendanceRate !== null)
+gauge('gaugePrezensa', {{ $attendanceRate }}, BRAND_BLUE);
+@endif
+gauge('gaugeAtividade', {{ $activityRate }}, BRAND_GOLD);
 
 new Chart(document.getElementById('chartTipoEmprego'), {
   type: 'bar',
   data: {
     labels: {!! json_encode($porTipuEmprego->map(fn($t)=>['permanente'=>'Permanente','contratado'=>'Kontratadu','casual'=>'Kazuál','agente_admin_publica'=>'Ajente Adm.'][$t->employment_type] ?? $t->employment_type)) !!},
-    datasets: [{ data: {!! json_encode($porTipuEmprego->pluck('total')) !!}, backgroundColor:'#e07a3f', borderRadius:5 }]
+    datasets: [{ data: {!! json_encode($porTipuEmprego->pluck('total')) !!}, backgroundColor:BRAND_GOLD, borderRadius:5 }]
   },
   options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true,ticks:{precision:0}}} }
 });
@@ -203,7 +271,7 @@ new Chart(document.getElementById('chartDiresaun'), {
   type: 'bar',
   data: {
     labels: {!! json_encode($porDiresaun->pluck('name')) !!},
-    datasets: [{ data: {!! json_encode($porDiresaun->pluck('total')) !!}, backgroundColor:'#1D5CA6', borderRadius:5 }]
+    datasets: [{ data: {!! json_encode($porDiresaun->pluck('total')) !!}, backgroundColor:BRAND_GOLD, borderRadius:5 }]
   },
   options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true,ticks:{precision:0}}} }
 });
@@ -212,7 +280,7 @@ new Chart(document.getElementById('chartTempuServisu'), {
   type: 'bar',
   data: {
     labels: {!! json_encode($porTempuServisu->pluck('bucket')) !!},
-    datasets: [{ data: {!! json_encode($porTempuServisu->pluck('total')) !!}, backgroundColor:'#2F6F5E', borderRadius:5 }]
+    datasets: [{ data: {!! json_encode($porTempuServisu->pluck('total')) !!}, backgroundColor:BRAND_BLUE_DEEP, borderRadius:5 }]
   },
   options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true,ticks:{precision:0}}} }
 });
@@ -221,7 +289,7 @@ new Chart(document.getElementById('chartKresimentu'), {
   type: 'bar',
   data: {
     labels: {!! json_encode($porKresimentu->pluck('year')) !!},
-    datasets: [{ data: {!! json_encode($porKresimentu->pluck('hired_that_year')) !!}, backgroundColor:'#1D5CA6', borderRadius:5 }]
+    datasets: [{ data: {!! json_encode($porKresimentu->pluck('hired_that_year')) !!}, backgroundColor:BRAND_BLUE, borderRadius:5 }]
   },
   options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{precision:0}}} }
 });
@@ -230,7 +298,7 @@ new Chart(document.getElementById('chartIdade'), {
   type: 'bar',
   data: {
     labels: {!! json_encode($porIdade->pluck('age_range')) !!},
-    datasets: [{ data: {!! json_encode($porIdade->pluck('total')) !!}, backgroundColor:'#2F6F5E', borderRadius:5 }]
+    datasets: [{ data: {!! json_encode($porIdade->pluck('total')) !!}, backgroundColor:BRAND_BLUE, borderRadius:5 }]
   },
   options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{precision:0}}} }
 });
@@ -248,7 +316,7 @@ new Chart(document.getElementById('chartJenero'), {
   type: 'doughnut',
   data: {
     labels: {!! json_encode($porJenero->map(fn($g)=>$g->gender==='M'?'Mane':'Feto')) !!},
-    datasets: [{ data: {!! json_encode($porJenero->pluck('total')) !!}, backgroundColor:['#F5B942','#1D5CA6'] }]
+    datasets: [{ data: {!! json_encode($porJenero->pluck('total')) !!}, backgroundColor:[BRAND_BLUE, BRAND_GOLD] }]
   },
   options: { plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:10}}}} }
 });
