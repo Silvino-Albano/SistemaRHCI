@@ -10,7 +10,8 @@ class InstitutionalReport extends Model
 
     protected $fillable = [
         'direcao_id', 'submitted_by', 'report_type', 'year', 'month', 'quarter',
-        'title', 'description', 'file_name', 'file_mime', 'file_size', 'file_data',
+        'title', 'description', 'content',
+        'file_name', 'file_mime', 'file_size', 'file_data',
         'status', 'reviewed_by', 'reviewed_at', 'review_comment', 'submitted_at',
         'original_file_name', 'original_file_mime', 'converted_to_pdf',
     ];
@@ -39,6 +40,12 @@ class InstitutionalReport extends Model
     public function reviewedBy()
     {
         return $this->belongsTo(Employee::class, 'reviewed_by');
+    }
+
+    /** Content-based (testu copy-paste) ka file-based (upload)? */
+    public function isContentBased(): bool
+    {
+        return ! empty($this->content);
     }
 
     public function typeLabel(): string
@@ -84,11 +91,13 @@ class InstitutionalReport extends Model
 
     public function fileSizeLabel(): string
     {
-        $bytes = $this->file_size;
-        if ($bytes >= 1048576) {
-            return round($bytes / 1048576, 1) . ' MB';
+        if (! $this->file_size) {
+            return '—';
+        }
+        if ($this->file_size >= 1048576) {
+            return round($this->file_size / 1048576, 1) . ' MB';
         }
 
-        return round($bytes / 1024) . ' KB';
+        return round($this->file_size / 1024) . ' KB';
     }
 }

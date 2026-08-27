@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Direcao;
 use App\Models\InstitutionalReport;
+use App\Services\ApprovalStampService;
 use App\Services\DocumentConversionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,10 +60,11 @@ class InstitutionalReportController extends Controller
     }
 
     /**
-     * ⚠️ FIX KRITÍKU: kria rejistu UNA (sein `file_data`), depois insere
-     * binário liu PDO::PARAM_LOB EXPLISITU (método `writeBinaryColumn()`)
-     * — evita PHP/PDO "mangle" byte binário (kauza real file korrupidu
-     * bainhira loke iha Word/Excel).
+     * Submete relatóriu — SUPORTA 2 modu:
+     *  1. "content" (RECOMENDADU) — Diretor copy-paste testu husi Word,
+     *     PDF jera diretu DomPDF, SEIN LibreOffice/FPDI nunka (100% fiável).
+     *  2. "file" (legado) — upload file Word/Excel/PDF (presiza LibreOffice
+     *     ba convert, ne'ebé bele iha problema tuir sistema operativu).
      */
     public function store(Request $request, string $type)
     {
@@ -71,12 +73,13 @@ class InstitutionalReportController extends Controller
         $user = $request->user();
         abort_if($user->isFuncionario(), 403, 'Ita la iha permisaun atu submete relatóriu.');
 
+        $mode = $request->input('submit_mode', 'content');
+
         $rules = [
             'direcao_id'  => 'required|exists:direcoes,id',
             'year'        => 'required|integer|min:2000|max:2100',
             'title'       => 'nullable|string|max:200',
             'description' => 'nullable|string|max:2000',
-            'file'        => 'required|file|mimes:pdf,doc,docx,xls,xlsx|max:15360',
         ];
         if ($type === 'mensal') {
             $rules['month'] = 'required|integer|min:1|max:12';
@@ -85,11 +88,15 @@ class InstitutionalReportController extends Controller
             $rules['quarter'] = 'required|integer|min:1|max:4';
         }
 
-        $validated = $request->validate($rules);
-        $file = $request->file('file');
-        $binary = file_get_contents($file->getRealPath());
+        if ($mode === 'file') {
+            $rules['file'] = 'required|file|mimes:pdf,doc,docx,xls,xlsx|max:15360';
+        } else {
+            $rules['content'] = 'required|string|min:10';
+        }
 
-        $report = InstitutionalReport::create([
+        $validated = $request->validate($rules);
+
+        $data = [
             'direcao_id'   => $validated['direcao_id'],
             'submitted_by' => $user->employee_id,
             'report_type'  => $type,
@@ -98,21 +105,33 @@ class InstitutionalReportController extends Controller
             'quarter'      => $validated['quarter'] ?? null,
             'title'        => $validated['title'] ?? null,
             'description'  => $validated['description'] ?? null,
-            'file_name'    => $file->getClientOriginalName(),
-            'file_mime'    => $file->getClientMimeType(),
-            'file_size'    => $file->getSize(),
-            'file_data'    => '', // placeholder — insere loos okos liu LOB binding
             'status'       => 'pendente',
             'submitted_at' => now(),
-        ]);
+        ];
 
-        $this->writeBinaryColumn('institutional_reports', $report->id, 'file_data', $binary);
+        if ($mode === 'file') {
+            $file = $request->file('file');
+            $data['file_name'] = $file->getClientOriginalName();
+            $data['file_mime'] = $file->getClientMimeType();
+            $data['file_size'] = $file->getSize();
+            $data['file_data'] = '';
+            $binary = file_get_contents($file->getRealPath());
+        } else {
+            $data['content'] = $this->sanitizeHtml($validated['content']);
+        }
+
+        $report = InstitutionalReport::create($data);
+
+        if ($mode === 'file') {
+            $this->writeBinaryColumn('institutional_reports', $report->id, 'file_data', $binary);
+        }
 
         return back()->with('status', 'Relatóriu submete ho susesu — hein aprovasaun Diretor Ezekutivu.');
     }
 
-    public function approve(Request $request, InstitutionalReport $report, DocumentConversionService $converter)
+    public function approve(Request $request, InstitutionalReport $report, DocumentConversionService $converter, ApprovalStampService $stamper)
     {
+        $approver = $request->user()->employee;
         abort_unless($request->user()->hasRole('diretor_executivo', 'admin'), 403);
 
         $updates = [
@@ -122,35 +141,57 @@ class InstitutionalReportController extends Controller
             'review_comment' => $request->comment,
         ];
 
+        $msg = 'Relatóriu aprovadu ona.';
+
+        // Relatóriu CONTENT-BASED — PDF jera on-the-fly bainhira download,
+        // reflete automátiku asinatura DE (la presiza convert/stamp file).
+        if ($report->isContentBased()) {
+            $report->update($updates);
+
+            return back()->with('status', $msg . ' ✍️ Asinatura Diretor Ezekutivu sei aparese automátiku iha PDF.');
+        }
+
+        // Relatóriu FILE-BASED (legado) — tenta convert+stamp (bele falha
+        // se LibreOffice/FPDI la disponivel, sein impede aprovasaun)
+        $binary = $this->readBinary($report->id);
         $converted = false;
-        $pdfBinary = null;
 
         if ($report->file_mime !== 'application/pdf') {
-            $binary = $this->readBinary($report->id);
             $extension = pathinfo($report->file_name, PATHINFO_EXTENSION);
             $pdfBinary = $converter->convertToPdf($binary, $extension);
 
             if ($pdfBinary) {
+                $binary = $pdfBinary;
                 $updates['original_file_name'] = $report->file_name;
                 $updates['original_file_mime'] = $report->file_mime;
                 $updates['file_name']          = pathinfo($report->file_name, PATHINFO_FILENAME) . '.pdf';
                 $updates['file_mime']          = 'application/pdf';
-                $updates['file_size']          = strlen($pdfBinary);
                 $updates['converted_to_pdf']   = true;
                 $converted = true;
             }
         }
 
-        $report->update($updates);
-
-        // ⚠️ Se convertidu, atualiza file_data liu LOB binding (la'ós Eloquent normál)
-        if ($converted && $pdfBinary) {
-            $this->writeBinaryColumn('institutional_reports', $report->id, 'file_data', $pdfBinary);
+        $stamped = false;
+        $currentMime = $updates['file_mime'] ?? $report->file_mime;
+        if ($currentMime === 'application/pdf' && $report->submittedBy && $approver) {
+            $stampedBinary = $stamper->appendApprovalStamp($binary, $report->submittedBy, $approver, $report->direcao->name ?? '—');
+            if ($stampedBinary !== $binary) {
+                $binary = $stampedBinary;
+                $stamped = true;
+            }
         }
 
-        $msg = 'Relatóriu aprovadu ona — asinatura Diretor Ezekutivu rejistadu.';
+        $updates['file_size'] = strlen($binary);
+        $report->update($updates);
+        $this->writeBinaryColumn('institutional_reports', $report->id, 'file_data', $binary);
+
         if ($converted) {
-            $msg .= ' 📄 Dokumentu konvertidu automátiku ba PDF.';
+            $msg .= ' 📄 Konvertidu automátiku ba PDF.';
+        }
+        if ($stamped) {
+            $msg .= ' ✍️ Asinatura Diretor Ezekutivu anexa.';
+        } elseif (! $converted && $report->file_mime !== 'application/pdf') {
+            $msg .= ' ⚠️ La konsege convert/stamp automátiku (verifika LibreOffice/FPDI) — file hela iha formatu orijinál.';
         }
 
         return back()->with('status', $msg);
@@ -172,8 +213,22 @@ class InstitutionalReportController extends Controller
         return back()->with('status', 'Relatóriu rejeitadu — motivu haruka fila-fali ba diresaun.');
     }
 
+    /** Download — content-based jera PDF ON-THE-FLY; file-based serve binário rai */
     public function download(InstitutionalReport $report)
     {
+        if ($report->isContentBased()) {
+            $months = [1=>'Janeiru',2=>'Fevereiru',3=>'Marsu',4=>'Abríl',5=>'Maiu',6=>'Junhu',
+                       7=>'Jullu',8=>'Agustu',9=>'Setembru',10=>'Outubru',11=>'Novembru',12=>'Dezembru'];
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.institutional-report-content', [
+                'report'           => $report->load(['submittedBy', 'reviewedBy', 'direcao']),
+                'sanitizedContent' => $report->content,
+                'monthName'        => $months[$report->submitted_at->month],
+            ])->setPaper('a4', 'portrait');
+
+            return $pdf->stream(($report->file_name ?: 'relatoriu_' . $report->id) . '.pdf');
+        }
+
         $binary = $this->readBinary($report->id);
 
         return Response::make($binary, 200, [
@@ -183,10 +238,18 @@ class InstitutionalReportController extends Controller
         ]);
     }
 
-    /**
-     * ⚠️ ESKREVE binário SEGURU — uza PDO::PARAM_LOB explisitu, evita
-     * Eloquent/query builder "mangle" byte binário (kauza real problema).
-     */
+    /** Sanitiza HTML pasteadu (hasai script/onXXX/iframe — proteje XSS) */
+    protected function sanitizeHtml(string $html): string
+    {
+        $html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
+        $html = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html);
+        $html = preg_replace('/<iframe\b[^>]*>.*?<\/iframe>/is', '', $html);
+        $html = preg_replace('/\son\w+\s*=\s*(["\']).*?\1/is', '', $html);
+        $html = preg_replace('/javascript:/i', '', $html);
+
+        return $html;
+    }
+
     protected function writeBinaryColumn(string $table, int $id, string $column, string $binary): void
     {
         $pdo = DB::connection()->getPdo();
@@ -196,7 +259,6 @@ class InstitutionalReportController extends Controller
         $stmt->execute();
     }
 
-    /** Le binário fila-fali husi database — trata hotu-hotu formatu retornu PDO possível */
     protected function readBinary(int $reportId): string
     {
         $data = DB::table('institutional_reports')->where('id', $reportId)->value('file_data');

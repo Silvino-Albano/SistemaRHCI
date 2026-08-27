@@ -66,14 +66,18 @@
             <tr>
               <td class="fw-semibold">{{ $r->periodLabel() }}</td>
               <td>{{ $r->direcao->name ?? '—' }}</td>
-              <td>{{ $r->title ?: '—' }}</td>
+              <td>
+                {{ $r->title ?: '—' }}
+                @if($r->isContentBased())
+                  <span class="badge text-bg-light border ms-1" title="Testu copy-paste"><i class="bi bi-clipboard-check"></i></span>
+                @else
+                  <span class="badge text-bg-light border ms-1" title="File upload"><i class="bi bi-file-earmark"></i></span>
+                @endif
+              </td>
               <td>{{ $r->submittedBy->full_name ?? '—' }}</td>
               <td>{{ $r->submitted_at->format('d/m/Y H:i') }}</td>
               <td>
                 <span class="badge text-bg-{{ $r->statusColor() }}">{{ $r->statusLabel() }}</span>
-                @if($r->converted_to_pdf)
-                  <span class="badge text-bg-light border" title="Orijinál: {{ $r->original_file_name }}"><i class="bi bi-arrow-repeat"></i> PDF</span>
-                @endif
                 @if($r->status !== 'pendente')
                   <div class="small text-muted mt-1">{{ $r->reviewedBy->full_name ?? '—' }} — {{ optional($r->reviewed_at)->format('d/m/Y') }}</div>
                 @endif
@@ -111,77 +115,201 @@
   </section>
 </div>
 
-<!-- MODAL UPLOAD (fatin loos, FORA husi <table>) -->
+<!-- MODAL UPLOAD (fatin loos, FORA husi <table>) — dezeñu foun: luan (xl) + furak -->
 <div class="modal fade" id="modalUpload" tabindex="-1">
-  <div class="modal-dialog">
-    <form method="POST" action="{{ route('institutional-reports.store', $type) }}" enctype="multipart/form-data" class="modal-content">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <form method="POST" action="{{ route('institutional-reports.store', $type) }}" enctype="multipart/form-data" class="modal-content border-0 shadow-lg" style="border-radius:16px;overflow:hidden;">
       @csrf
-      <div class="modal-header"><h5 class="modal-title">Submete Relatóriu {{ match($type){'mensal'=>'Mensál','trimestral'=>'Trimestral','anual'=>'Anuál'} }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        <div class="mb-3">
-          <label class="form-label small">Diresaun</label>
-          <select name="direcao_id" class="form-select form-select-sm" required>
-            <option value="">-- Hili --</option>
-            @foreach($direcoes as $d)
-              <option value="{{ $d->id }}">{{ $d->name }}</option>
-            @endforeach
-          </select>
-        </div>
 
-        <div class="row g-2 mb-3">
-          <div class="col-{{ $type === 'anual' ? '12' : '6' }}">
-            <label class="form-label small">Tinan</label>
-            <input type="number" name="year" class="form-control form-control-sm" value="{{ now()->year }}" required>
-          </div>
-          @if($type === 'mensal')
-            <div class="col-6">
-              <label class="form-label small">Fulan</label>
-              <select name="month" class="form-select form-select-sm" required>
-                @foreach(['Janeiru','Fevereiru','Marsu','Abríl','Maiu','Junhu','Jullu','Agustu','Setembru','Outubru','Novembru','Dezembru'] as $i => $m)
-                  <option value="{{ $i+1 }}" @selected(now()->month == $i+1)>{{ $m }}</option>
+      <div class="modal-header text-white border-0" style="background:linear-gradient(120deg,#0d1b30,#122446 60%,#173b6c);padding:20px 28px;">
+        <div>
+          <h5 class="modal-title mb-1 fw-bold">
+            <i class="bi bi-cloud-upload-fill me-1"></i> Submete Relatóriu {{ match($type){'mensal'=>'Mensál','trimestral'=>'Trimestral','anual'=>'Anuál'} }}
+          </h5>
+          <p class="mb-0 small" style="color:rgba(255,255,255,.7);">Hatama informasaun períodu + konteúdu relatóriu iha okos.</p>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-4" style="background:#f7f9fc;max-height:75vh;overflow-y:auto;">
+
+        <!-- SEKSAUN 1: IDENTIFIKASAUN -->
+        <div class="upload-section mb-3">
+          <div class="upload-section-title"><i class="bi bi-1-circle-fill"></i> Identifikasaun Relatóriu</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Diresaun</label>
+              <select name="direcao_id" class="form-select" required>
+                <option value="">-- Hili Diresaun --</option>
+                @foreach($direcoes as $d)
+                  <option value="{{ $d->id }}">{{ $d->name }}</option>
                 @endforeach
               </select>
             </div>
-          @endif
-          @if($type === 'trimestral')
-            <div class="col-6">
-              <label class="form-label small">Trimestre</label>
-              <select name="quarter" class="form-select form-select-sm" required>
-                <option value="1">Trimestre 1 (Jan-Mar)</option>
-                <option value="2">Trimestre 2 (Abr-Jun)</option>
-                <option value="3">Trimestre 3 (Jul-Set)</option>
-                <option value="4">Trimestre 4 (Out-Dez)</option>
-              </select>
+            <div class="col-md-{{ $type === 'anual' ? '6' : '3' }}">
+              <label class="form-label fw-semibold small">Tinan</label>
+              <input type="number" name="year" class="form-control" value="{{ now()->year }}" required>
             </div>
-          @endif
+            @if($type === 'mensal')
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Fulan</label>
+                <select name="month" class="form-select" required>
+                  @foreach(['Janeiru','Fevereiru','Marsu','Abríl','Maiu','Junhu','Jullu','Agustu','Setembru','Outubru','Novembru','Dezembru'] as $i => $m)
+                    <option value="{{ $i+1 }}" @selected(now()->month == $i+1)>{{ $m }}</option>
+                  @endforeach
+                </select>
+              </div>
+            @endif
+            @if($type === 'trimestral')
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Trimestre</label>
+                <select name="quarter" class="form-select" required>
+                  <option value="1">T1 (Jan-Mar)</option>
+                  <option value="2">T2 (Abr-Jun)</option>
+                  <option value="3">T3 (Jul-Set)</option>
+                  <option value="4">T4 (Out-Dez)</option>
+                </select>
+              </div>
+            @endif
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Títulu <span class="text-muted fw-normal">(opsionál)</span></label>
+              <input type="text" name="title" class="form-control" placeholder="ez: Relatóriu Progresu Q1">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Deskrisaun <span class="text-muted fw-normal">(opsionál)</span></label>
+              <input type="text" name="description" class="form-control" placeholder="Rezumu badak...">
+            </div>
+          </div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label small">Títulu (opsionál)</label>
-          <input type="text" name="title" class="form-control form-control-sm">
+        <!-- SEKSAUN 2: KONTEÚDU -->
+        <div class="upload-section">
+          <div class="upload-section-title"><i class="bi bi-2-circle-fill"></i> Konteúdu Relatóriu</div>
+
+          <div class="mode-switch mb-3">
+            <button type="button" class="mode-btn active" data-mode="content" onclick="switchSubmitMode('content')">
+              <i class="bi bi-clipboard-check"></i> Copy-Paste Testu
+              <span class="badge text-bg-success ms-1">Rekomendadu</span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="file" onclick="switchSubmitMode('file')">
+              <i class="bi bi-file-earmark-arrow-up"></i> Upload File
+            </button>
+          </div>
+          <input type="hidden" name="submit_mode" id="submitModeInput" value="content">
+
+          <div id="modePaneContent">
+            <div class="editor-hint mb-2">
+              <i class="bi bi-lightbulb-fill"></i> Copy testu husi Microsoft Word (<kbd>Ctrl+C</kbd>) depois paste iha editor okos (<kbd>Ctrl+V</kbd>) — bold/lista/parágrafu mantein.
+            </div>
+            <div id="quillEditor" style="height:280px;background:#fff;border-radius:0 0 8px 8px;"></div>
+            <textarea name="content" id="contentHidden" style="display:none;"></textarea>
+          </div>
+
+          <div id="modePaneFile" style="display:none;">
+            <label class="form-label fw-semibold small">File (PDF/Word/Excel, máx 15MB)</label>
+            <input type="file" name="file" id="fileInput" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx">
+            <div class="alert alert-warning small mt-2 mb-0"><i class="bi bi-exclamation-triangle-fill"></i> Modu ida-ne'e presiza LibreOffice (convert PDF) iha servidor — se seidauk konfigura, prefere "Copy-Paste Testu".</div>
+          </div>
         </div>
-        <div class="mb-3">
-          <label class="form-label small">Deskrisaun (opsionál)</label>
-          <textarea name="description" class="form-control form-control-sm" rows="2"></textarea>
-        </div>
-        <div class="mb-2">
-          <label class="form-label small">File (PDF/Word/Excel, máx 15MB)</label>
-          <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.doc,.docx,.xls,.xlsx" required>
-        </div>
+
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Kansela</button>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Submete</button>
+
+      <div class="modal-footer border-0 bg-white px-4 py-3">
+        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Kansela</button>
+        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-cloud-upload"></i> Submete Relatóriu</button>
       </div>
     </form>
   </div>
 </div>
+
+<style>
+  .upload-section { background:#fff; border-radius:12px; padding:20px 22px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .upload-section-title {
+    font-weight:700; color:#122446; font-size:.95rem; margin-bottom:16px;
+    display:flex; align-items:center; gap:8px; padding-bottom:10px; border-bottom:2px solid #f0cd6a;
+  }
+  .upload-section-title i { color:#D8A727; }
+
+  .mode-switch { display:flex; gap:10px; background:#eef1f5; padding:6px; border-radius:10px; }
+  .mode-btn {
+    flex:1; border:none; background:transparent; padding:10px 14px; border-radius:8px;
+    font-size:.85rem; font-weight:600; color:#5b6b74; cursor:pointer; transition:all .15s ease;
+  }
+  .mode-btn.active { background:#fff; color:#122446; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  .mode-btn:hover:not(.active) { background:rgba(255,255,255,.5); }
+
+  .editor-hint {
+    background:#eef6fd; border:1px solid #cfe6f7; border-radius:8px 8px 0 0;
+    padding:8px 12px; font-size:.8rem; color:#154480;
+  }
+  .editor-hint kbd { background:#122446; color:#fff; border-radius:3px; padding:1px 5px; font-size:.72rem; }
+
+  #modalUpload .ql-toolbar { border-radius:8px 8px 0 0; border-color:#ddd; }
+  #modalUpload .ql-container { border-radius:0 0 8px 8px; border-color:#ddd; font-size:.95rem; }
+</style>
+
+<script>
+function switchSubmitMode(mode) {
+  document.getElementById('submitModeInput').value = mode;
+  document.getElementById('modePaneContent').style.display = mode === 'content' ? 'block' : 'none';
+  document.getElementById('modePaneFile').style.display = mode === 'file' ? 'block' : 'none';
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+}
+</script>
+
+<!-- Quill.js — editor testu simples (copy-paste husi Word mantein formatasaun báziku) -->
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 
 <!-- SweetAlert2 (uza CDN mesmu versaun ne'ebé sistema ona uza) -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+  // ═══ Quill editor (modu "Copy-Paste Testu") ═══
+  const quill = new Quill('#quillEditor', {
+    theme: 'snow',
+    placeholder: "Copy testu husi Word (Ctrl+C), depois paste ne'e (Ctrl+V)...",
+    modules: {
+      toolbar: [
+        ['bold', 'italic', 'underline'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ header: [1, 2, 3, false] }],
+        ['blockquote'],
+        ['clean'],
+      ],
+    },
+  });
+
+  const uploadForm = document.querySelector('#modalUpload form');
+  const contentHidden = document.getElementById('contentHidden');
+  const submitModeInput = document.getElementById('submitModeInput');
+  const fileInput = document.getElementById('fileInput');
+
+  // Sinkroniza konteúdu Quill → textarea vazíu (submete via form POST normál)
+  uploadForm.addEventListener('submit', function (e) {
+    if (submitModeInput.value === 'content') {
+      const html = quill.root.innerHTML;
+      const textOnly = quill.getText().trim();
+      if (textOnly.length < 10) {
+        e.preventDefault();
+        Swal.fire({ icon: 'warning', title: 'Konteúdu badak liu', text: 'Favor hakerek/paste konteúdu relatóriu (pelumenus 10 caracter).' });
+        return;
+      }
+      contentHidden.value = html;
+      fileInput.removeAttribute('required');
+    } else {
+      if (! fileInput.files.length) {
+        e.preventDefault();
+        Swal.fire({ icon: 'warning', title: 'File la iha', text: 'Favor hili file atu upload.' });
+        return;
+      }
+    }
+  });
+
+  // ═══ APROVA / REJEITA / HAREE ASINATURA (SweetAlert) ═══
   const CSRF = @json(csrf_token());
 
   function submitForm(url, fields) {
