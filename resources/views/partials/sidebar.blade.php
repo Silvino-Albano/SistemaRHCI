@@ -171,9 +171,12 @@
             <a href="{{ route('reports.presenca-lisensa') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.presenca-lisensa*') ? 'active' : '' }}">Prezensa/Lisensa</a>
             <a href="{{ route('reports.prezensa-import') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.prezensa-import*') ? 'active' : '' }}">Prezensa (Import Fingerprint)</a>
             <a href="{{ route('reports.monthly-hours') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.monthly-hours*') ? 'active' : '' }}">Kalkulasaun Oras Servisu</a>
+            
             @if(auth()->user()->isTopLevel() || auth()->user()->isAdmin())
               <a href="{{ route('reports.index') }}" class="nav-link nav-sublink {{ request()->routeIs('reports.index') ? 'active' : '' }}">Relatóriu Ezekutivu</a>
-            @endif
+              <a href="{{ route('institutional-reports.hub') }}" class="nav-link nav-sublink {{ request()->routeIs('institutional-reports.*') ? 'active' : '' }}">Relatóriu Diresaun</a>
+
+              @endif
           </div>
         </div>
       </div>

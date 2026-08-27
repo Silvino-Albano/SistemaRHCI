@@ -18,7 +18,7 @@ use App\Http\Controllers\PerformanceEvaluationController;
 use App\Http\Controllers\Admin\PerformanceEvaluationConfigController;
 use App\Http\Controllers\PerformanceEvaluationReportController;
 use App\Http\Controllers\Admin\BlockedIpController;
-
+use App\Http\Controllers\InstitutionalReportController;
 /*
 |--------------------------------------------------------------------------
 | Rota Públiku
@@ -314,4 +314,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
+
+    Route::middleware('role:xefe_departamento,diretor,diretor_executivo,presidente,conselheiro,fiskal_unico,diretor_rh,admin,funcionario_experiente')->group(function () {
+    Route::get('/relatoriu-diresaun', [InstitutionalReportController::class, 'hub'])->name('institutional-reports.hub');
+    Route::get('/relatoriu-diresaun/{type}', [InstitutionalReportController::class, 'folder'])->name('institutional-reports.folder');
+    Route::post('/relatoriu-diresaun/{type}', [InstitutionalReportController::class, 'store'])->name('institutional-reports.store');
+    Route::get('/relatoriu-diresaun-file/{report}', [InstitutionalReportController::class, 'download'])->name('institutional-reports.download');
+    Route::delete('/relatoriu-diresaun-file/{report}', [InstitutionalReportController::class, 'destroy'])->name('institutional-reports.destroy');
+});
+
+// Aprova/rejeita — mesak Diretor Ezekutivu/Admin (Controller mós verifika fila-fali)
+Route::middleware('role:diretor_executivo,admin')->group(function () {
+    Route::post('/relatoriu-diresaun-file/{report}/approve', [InstitutionalReportController::class, 'approve'])->name('institutional-reports.approve');
+    Route::post('/relatoriu-diresaun-file/{report}/reject', [InstitutionalReportController::class, 'reject'])->name('institutional-reports.reject');
+});
 });
