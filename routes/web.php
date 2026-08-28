@@ -112,7 +112,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports/monthly-hours', [MonthlyHoursReportController::class, 'index'])->name('reports.monthly-hours');
         Route::get('/reports/oras-servisu', [MonthlyHoursReportController::class, 'index'])->name('reports.oras-servisu');
         Route::get('/reports/oras-servisu/export-excel', [MonthlyHoursReportController::class, 'exportExcel'])->name('reports.oras-servisu.export-excel');
-    });
+    });Route::get('/reports/oras-servisu/{employee}', [MonthlyHoursReportController::class, 'show'])->name('reports.monthly-hours.show');
 
     // Departamentu — haree deit ba hotu-hotu
     Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');

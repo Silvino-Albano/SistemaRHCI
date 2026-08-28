@@ -13,7 +13,7 @@
         <p class="text-muted mb-0">{{ \Carbon\Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y') }} — automátiku, mesmu formatu relatóriu DRH</p>
       </div>
     </div>
-    <a href="{{ route('reports.monthly-hours.export-excel', request()->query()) }}" class="btn btn-outline-success btn-sm">
+    <a href="{{ route('reports.oras-servisu.export-excel', request()->query()) }}" class="btn btn-outline-success btn-sm">
       <i class="bi bi-file-earmark-excel"></i> Export Excel (Template Kompletu)
     </a>
   </div>

@@ -13,7 +13,7 @@ use App\Services\DataTableService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
-
+use App\Services\EmployeeCodeGeneratorService;
 class EmployeeController extends Controller
 {
     use HandlesDataTableErrors;
@@ -435,37 +435,44 @@ class EmployeeController extends Controller
         return view('employees.create', compact('roles', 'direcoes', 'departamentos', 'managers'));
     }
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'employee_code'   => 'required|string|max:20|unique:employees,employee_code',
-            'full_name'       => 'required|string|max:150',
-            'email'           => 'required|email|unique:employees,email',
-            'phone'           => 'nullable|string|max:20',
-            'birth_date'      => 'nullable|date|before:today',
-            'gender'          => 'nullable|in:M,F',
-            'address'         => 'nullable|string',
-            'position'        => 'required|string|max:100',
-            'role_id'         => 'required|exists:roles,id',
-            'department_id'   => 'nullable|exists:departamentos,id',
-            'direcao_id'      => 'nullable|exists:direcoes,id',
-            'manager_id'      => 'nullable|exists:employees,id',
-            'monthly_salary'  => 'nullable|numeric|min:0',
-            'hired_at'        => 'required|date',
-            'employment_type' => 'required|in:permanente,contratado,casual,agente_admin_publica',
-            'nu_bi'           => 'nullable|string|max:30|unique:employees,nu_bi',
-            'nu_eleitoral'    => 'nullable|string|max:30|unique:employees,nu_eleitoral',
-            'passport_number' => 'nullable|string|max:30|unique:employees,passport_number',
-            'sigapnet_number' => 'nullable|string|max:30',
-            'fingerprint_id'  => 'nullable|string|max:50|unique:employees,fingerprint_id',
-            'no_pmis'         => 'nullable|integer',
-            'no_payroll'      => 'nullable|integer',
-        ]);
+   public function store(Request $request, EmployeeCodeGeneratorService $codeGenerator)
+{
+    $validated = $request->validate([
+        // ⚠️ 'employee_code' HASAI husi validação — sistema jera automátiku
+        'full_name'       => 'required|string|max:150',
+        'email'           => 'required|email|unique:employees,email',
+        'phone'           => 'nullable|string|max:20',
+        'birth_date'      => 'nullable|date|before:today',
+        'gender'          => 'nullable|in:M,F',
+        'address'         => 'nullable|string',
+        'position'        => 'required|string|max:100',
+        'role_id'         => 'required|exists:roles,id',
+        'department_id'   => 'nullable|exists:departamentos,id',
+        'direcao_id'      => 'nullable|exists:direcoes,id',
+        'manager_id'      => 'nullable|exists:employees,id',
+        'monthly_salary'  => 'nullable|numeric|min:0',
+        'hired_at'        => 'required|date',
+        'employment_type' => 'required|in:permanente,contratado,casual,agente_admin_publica',
+        'nu_bi'           => 'nullable|string|max:30|unique:employees,nu_bi',
+        'nu_eleitoral'    => 'nullable|string|max:30|unique:employees,nu_eleitoral',
+        'passport_number' => 'nullable|string|max:30|unique:employees,passport_number',
+        'sigapnet_number' => 'nullable|string|max:30',
+        'fingerprint_id'  => 'nullable|string|max:50|unique:employees,fingerprint_id',
+        'no_pmis'         => 'nullable|integer',
+        'no_payroll'      => 'nullable|integer',
+    ]);
 
-        $employee = Employee::create([...$validated, 'status' => 'ativu']);
+    // ⚠️ Jera Kódigu Funsionáriu AUTOMÁTIKU (seguru — parameterized queries
+    // + sanitizasaun input, haree EmployeeCodeGeneratorService.php)
+    $validated['employee_code'] = $codeGenerator->generate(
+        $validated['nu_eleitoral'] ?? null,
+        $validated['hired_at']
+    );
 
-        return redirect()->route('employees.show', $employee)->with('status', 'Funsionáriu foun rejistu ho susesu.');
-    }
+    $employee = Employee::create([...$validated, 'status' => 'ativu']);
+
+    return redirect()->route('employees.show', $employee)->with('status', 'Funsionáriu foun rejistu ho susesu — Kódigu: ' . $employee->employee_code);
+}
 
     public function edit(Employee $employee)
     {
