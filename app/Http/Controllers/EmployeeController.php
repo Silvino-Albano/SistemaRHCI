@@ -92,83 +92,156 @@ class EmployeeController extends Controller
     /**
      * Endpoint AJAX ba DataTables server-side.
      */
-    public function data(Request $request)
-    {
-        return $this->safeDataTable(function () use ($request) {
-            $user = $request->user();
-            $query = $this->scopedQuery($request);
+   public function data(Request $request)
+{
+    return $this->safeDataTable(function () use ($request) {
+        $user = $request->user();
+        $query = $this->scopedQuery($request);
 
-            return DataTableService::make(
-                query: $query,
+        return DataTableService::make(
+            query: $query,
 
-                columns: [
-                    'avatar' => function ($row) {
-                        $initials = collect(explode(' ', trim($row->full_name)))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
-                        if ($row->photo_url) {
-                            return '<img src="' . e($row->photo_url) . '" class="avatar-thumb" alt="">';
-                        }
-                        return '<span class="avatar-initials">' . e(mb_strtoupper($initials)) . '</span>';
-                    },
-                    'employee_code' => fn ($row) => e($row->employee_code),
-                    'full_name'     => fn ($row) => '<div class="fw-semibold">' . e($row->full_name) . '</div><div class="text-muted small">' . e($row->position) . '</div>',
-                    'gender_display' => fn ($row) => $row->gender === 'M' ? 'Mane' : ($row->gender === 'F' ? 'Feto' : '—'),
-                    'grade_display' => fn ($row) => $row->grade_code ? ('Grau ' . e($row->grade_code) . ($row->escalao ? ' / Esc. ' . e($row->escalao) : '')) : '—',
-                    'direcao_name'  => fn ($row) => e($row->direcao_name ?? '—'),
-                    'department_name' => fn ($row) => e($row->department_name ?? '—'),
-                    'manager_name'  => fn ($row) => e($row->manager_name ?? '—'),
-                    'no_payroll'    => fn ($row) => $row->no_payroll ?? '—',
-                    'tipo_display'  => function ($row) {
-                        $labels = ['permanente'=>'Permanente','contratado'=>'Kontratadu','casual'=>'Kazuál','agente_admin_publica'=>'Ajente Adm.'];
-                        return e($labels[$row->employment_type] ?? '—');
-                    },
-                    'hired_display' => fn ($row) => $row->hired_at ? \Carbon\Carbon::parse($row->hired_at)->format('d/m/Y') : '—',
-                    'tenure_display' => function ($row) {
-                        if (! $row->hired_at) return '—';
-                        $diff = \Carbon\Carbon::parse($row->hired_at)->diff(now());
-                        return $diff->y > 0 ? "{$diff->y} tinan {$diff->m} fulan" : "{$diff->m} fulan";
-                    },
-                    'status_badge' => function ($row) {
-                        $map = [
-                            'ativu'     => 'success',
-                            'lisensa'   => 'warning',
-                            'folga'     => 'info',
-                            'inativu'   => 'secondary',
-                            'terminadu' => 'danger',
-                        ];
-                        $cls = $map[$row->status] ?? 'secondary';
+            columns: [
+                'avatar' => function ($row) {
+                    $initials = collect(explode(' ', trim($row->full_name)))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
+                    if ($row->photo_url) {
+                        return '<img src="' . e($row->photo_url) . '" class="avatar-thumb" alt="">';
+                    }
+                    return '<span class="avatar-initials">' . e(mb_strtoupper($initials)) . '</span>';
+                },
+                'employee_code' => fn ($row) => e($row->employee_code),
+                'full_name'     => fn ($row) => '<div class="fw-semibold">' . e($row->full_name) . '</div><div class="text-muted small">' . e($row->position) . '</div>',
+                'gender_display' => fn ($row) => $row->gender === 'M' ? 'Mane' : ($row->gender === 'F' ? 'Feto' : '—'),
+                'grade_display' => fn ($row) => $row->grade_code ? ('Grau ' . e($row->grade_code) . ($row->escalao ? ' / Esc. ' . e($row->escalao) : '')) : '—',
+                'direcao_name'  => fn ($row) => e($row->direcao_name ?? '—'),
+                'department_name' => fn ($row) => e($row->department_name ?? '—'),
+                'manager_name'  => fn ($row) => e($row->manager_name ?? '—'),
+                'no_payroll'    => fn ($row) => $row->no_payroll ?? '—',
+                'tipo_display'  => function ($row) {
+                    $labels = ['permanente'=>'Permanente','contratado'=>'Kontratadu','casual'=>'Kazuál','agente_admin_publica'=>'Ajente Adm.'];
+                    return e($labels[$row->employment_type] ?? '—');
+                },
+                'hired_display' => fn ($row) => $row->hired_at ? \Carbon\Carbon::parse($row->hired_at)->format('d/m/Y') : '—',
+                'tenure_display' => function ($row) {
+                    if (! $row->hired_at) return '—';
+                    $diff = \Carbon\Carbon::parse($row->hired_at)->diff(now());
+                    return $diff->y > 0 ? "{$diff->y} tinan {$diff->m} fulan" : "{$diff->m} fulan";
+                },
+                'status_badge' => function ($row) {
+                    $map = [
+                        'ativu'     => 'success',
+                        'lisensa'   => 'warning',
+                        'folga'     => 'info',
+                        'inativu'   => 'secondary',
+                        'terminadu' => 'danger',
+                    ];
+                    $cls = $map[$row->status] ?? 'secondary';
 
-                        return '<span class="badge text-bg-' . $cls . '">' . e(ucfirst($row->status)) . '</span>';
-                    },
-                    'action' => function ($row) use ($user) {
-                        $canManage = $user->isManagement() || $user->isFuncionarioExperiente();
-                        $canDelete = $user->isAdmin() || $user->isFuncionarioExperiente();
+                    return '<span class="badge text-bg-' . $cls . '">' . e(ucfirst($row->status)) . '</span>';
+                },
+                'action' => function ($row) use ($user) {
+                    $canManage = $user->isManagement() || $user->isFuncionarioExperiente();
+                    $canDelete = $user->isAdmin() || $user->isFuncionarioExperiente();
 
-                        $buttons = '<div class="d-flex gap-1 justify-content-end">';
-                        $buttons .= '<a href="' . route('employees.show', $row->id) . '" class="btn btn-light btn-sm" title="Haree"><i class="bi bi-eye"></i></a>';
+                    $buttons = '<div class="d-flex gap-1 justify-content-end">';
+                    $buttons .= '<a href="' . route('employees.show', $row->id) . '" class="btn btn-light btn-sm" title="Haree"><i class="bi bi-eye"></i></a>';
 
-                        if ($canManage) {
-                            $buttons .= '<a href="' . route('employees.edit', $row->id) . '" class="btn btn-outline-primary btn-sm" title="Edita"><i class="bi bi-pencil"></i></a>';
-                        }
+                    if ($canManage) {
+                        $buttons .= '<a href="' . route('employees.edit', $row->id) . '" class="btn btn-outline-primary btn-sm" title="Edita"><i class="bi bi-pencil"></i></a>';
+                    }
 
-                        if ($canDelete) {
-                            $buttons .= '
-                                <form method="POST" action="' . route('employees.destroy', $row->id) . '" class="d-inline js-confirm-delete"
-                                      data-confirm-title="Marka nu\'udar Terminadu?"
-                                      data-confirm-message="Funsionáriu \'' . e($row->full_name) . '\' sei marka TERMINADU. Konta login sei dizativa mós."
-                                      data-confirm-button="Sin, marka terminadu">
-                                    ' . csrf_field() . method_field('DELETE') . '
-                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Dizativa"><i class="bi bi-trash"></i></button>
-                                </form>';
-                        }
+                    if ($canDelete) {
+                        $buttons .= '
+                            <form method="POST" action="' . route('employees.destroy', $row->id) . '" class="d-inline js-confirm-delete"
+                                  data-confirm-title="Marka nu\'udar Terminadu?"
+                                  data-confirm-message="Funsionáriu \'' . e($row->full_name) . '\' sei marka TERMINADU. Konta login sei dizativa mós."
+                                  data-confirm-button="Sin, marka terminadu">
+                                ' . csrf_field() . method_field('DELETE') . '
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Dizativa"><i class="bi bi-trash"></i></button>
+                            </form>';
+                    }
 
-                        return $buttons . '</div>';
-                    },
-                ],
+                    return $buttons . '</div>';
+                },
+            ],
 
-                rawColumns: ['avatar', 'full_name', 'status_badge', 'action'],
-            );
-        });
-    }
+            rawColumns: ['avatar', 'full_name', 'status_badge', 'action'],
+
+            // ⚠️ FOUN — ida-ne'e mak fix real. Kada kolona ne'ebé hatudu
+            // TESTU TRADUZIDU (la'ós valór raw database) presiza lójika
+            // buka rasik, ne'ebé "traduz" testu buka fila-fali ba valór raw.
+            searchColumns: [
+
+                // Naran + Kargu + Kódigu — buka liu 3 kolona hamutuk (OR)
+                'full_name' => function ($query, $keyword) {
+                    $query->where(function ($q) use ($keyword) {
+                        $q->where('full_name', 'ilike', "%{$keyword}%")
+                          ->orWhere('position', 'ilike', "%{$keyword}%")
+                          ->orWhere('employee_code', 'ilike', "%{$keyword}%");
+                    });
+                },
+
+                // Sexo — "Mane"/"Feto" traduz ba M/F antes buka
+                'gender' => function ($query, $keyword) {
+                    $term = mb_strtolower(trim($keyword));
+                    $map = ['mane' => 'M', 'feto' => 'F', 'm' => 'M', 'f' => 'F'];
+                    if (isset($map[$term])) {
+                        $query->where('gender', $map[$term]);
+                    } else {
+                        $query->where('gender', 'ilike', "%{$keyword}%");
+                    }
+                },
+
+                // Tipu Kontratu — "Kontratadu"/"Kazuál"/etc traduz ba valór raw
+                'employment_type' => function ($query, $keyword) {
+                    $term = mb_strtolower(trim($keyword));
+                    $map = [
+                        'permanente' => 'permanente',
+                        'kontratadu' => 'contratado',
+                        'contratado' => 'contratado',
+                        'kazual'     => 'casual',
+                        'kazuál'     => 'casual',
+                        'casual'     => 'casual',
+                        'ajente adm.' => 'agente_admin_publica',
+                        'ajente'      => 'agente_admin_publica',
+                    ];
+                    if (isset($map[$term])) {
+                        $query->where('employment_type', $map[$term]);
+                    } else {
+                        $query->where('employment_type', 'ilike', "%{$keyword}%");
+                    }
+                },
+
+                // Status — buka direta (valór raw hanesan testu hatudu, mesak
+                // 'ucfirst' ba display, entaun 'ilike' kontinua funciona ba
+                // maioria caso, mas favor konfirma "Iha Lisensa" vs "lisensa")
+                'status' => function ($query, $keyword) {
+                    $term = mb_strtolower(trim($keyword));
+                    $map = [
+                        'iha lisensa' => 'lisensa',
+                        'lisensa'     => 'lisensa',
+                        'ativu'       => 'ativu',
+                        'folga'       => 'folga',
+                        'inativu'     => 'inativu',
+                        'terminadu'   => 'terminadu',
+                    ];
+                    if (isset($map[$term])) {
+                        $query->where('status', $map[$term]);
+                    } else {
+                        $query->where('status', 'ilike', "%{$keyword}%");
+                    }
+                },
+
+                // Grau — hasai prefixu "Grau " antes buka (ez: "Grau 5" → "5")
+                'grade_code' => function ($query, $keyword) {
+                    $term = preg_replace('/^grau\s*/i', '', trim($keyword));
+                    $query->where('grade_code', 'ilike', "%{$term}%");
+                },
+            ],
+        );
+    });
+}
+
 
     /**
      * Export Excel — uza filtru HANESAN ne'ebé ativu iha tabela ohin

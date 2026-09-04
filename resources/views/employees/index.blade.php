@@ -23,10 +23,10 @@
   </div>
 
   <!-- ===================== STAT CARDS ===================== -->
-  <div class="row g-3 mb-3">
+  <div class="row g-3 mb-4">
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-primary bg-primary-subtle"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-card sc-primary">
+        <div class="stat-card-icon"><i class="bi bi-people-fill"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['total'] }}</div>
           <div class="stat-card-label">Total</div>
@@ -34,8 +34,8 @@
       </div>
     </div>
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-success bg-success-subtle"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="stat-card sc-success">
+        <div class="stat-card-icon"><i class="bi bi-check-circle-fill"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['ativu'] }}</div>
           <div class="stat-card-label">Ativu</div>
@@ -43,8 +43,8 @@
       </div>
     </div>
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-warning bg-warning-subtle"><i class="bi bi-calendar-x-fill"></i></div>
+      <div class="stat-card sc-warning">
+        <div class="stat-card-icon"><i class="bi bi-calendar-x-fill"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['ausente'] }}</div>
           <div class="stat-card-label">Lisensa/Folga</div>
@@ -52,8 +52,8 @@
       </div>
     </div>
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-info bg-info-subtle"><i class="bi bi-file-earmark-text-fill"></i></div>
+      <div class="stat-card sc-info">
+        <div class="stat-card-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['naoPermanente'] }}</div>
           <div class="stat-card-label">Kontratadu/Kazuál</div>
@@ -61,8 +61,8 @@
       </div>
     </div>
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-secondary bg-secondary-subtle"><i class="bi bi-gender-male"></i></div>
+      <div class="stat-card sc-slate">
+        <div class="stat-card-icon"><i class="bi bi-gender-male"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['mane'] }}</div>
           <div class="stat-card-label">Mane</div>
@@ -70,8 +70,8 @@
       </div>
     </div>
     <div class="col-6 col-lg-2">
-      <div class="stat-card">
-        <div class="stat-card-icon text-danger bg-danger-subtle"><i class="bi bi-gender-female"></i></div>
+      <div class="stat-card sc-danger">
+        <div class="stat-card-icon"><i class="bi bi-gender-female"></i></div>
         <div>
           <div class="stat-card-value">{{ $stats['feto'] }}</div>
           <div class="stat-card-label">Feto</div>
@@ -80,7 +80,7 @@
     </div>
   </div>
 
-  <section class="panel">
+  <section class="panel employee-table-panel">
     <div class="panel-header">
       <div>
         <h2 class="h5 mb-1 section-title"><i class="bi bi-people" aria-hidden="true"></i><span>Lista Funsionáriu</span></h2>
@@ -97,9 +97,9 @@
     </div>
 
     <!-- ===================== FILTRU (organizadu tuir grupu) ===================== -->
-    <div class="filter-toolbar px-3 pt-3 pb-2">
+    <div class="filter-toolbar px-3 pt-3 pb-3">
       <div class="filter-group-title"><i class="bi bi-diagram-3"></i> Organizasaun</div>
-      <div class="row g-2 mb-2">
+      <div class="row g-2 mb-3">
         <div class="col-6 col-md-3">
           <label class="form-label small text-muted mb-1">Diresaun</label>
           <select id="filterDirecao" class="form-select form-select-sm">
@@ -131,7 +131,7 @@
       </div>
 
       <div class="filter-group-title"><i class="bi bi-person-badge"></i> Kontratu &amp; Status</div>
-      <div class="row g-2 mb-2">
+      <div class="row g-2 mb-3">
         <div class="col-6 col-md-3">
           <label class="form-label small text-muted mb-1">Tipu Kontratu</label>
           <select id="filterEmploymentType" class="form-select form-select-sm">
@@ -211,28 +211,74 @@
 @endsection
 
 @section('extra-styles')
-<!-- <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css"> -->
 <style>
-  #employeesTable_wrapper .dataTables_filter input,
-  #employeesTable_wrapper .dataTables_length select { border-radius: 8px; border: 1px solid #dee2e6; padding: 4px 8px; }
-  #employeesTable_wrapper .dataTables_info, #employeesTable_wrapper .dataTables_paginate { font-size: .85rem; }
-  .dataTables_wrapper .page-link { border-radius: 6px !important; margin: 0 2px; }
-
-  .filter-toolbar { background: #f8f9fb; border-bottom: 1px solid #eef0f3; }
-  .filter-group-title { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #6c7a91; margin: 6px 0 6px; }
-
-  .stat-card { display: flex; align-items: center; gap: .75rem; background: #fff; border: 1px solid #eef0f3; border-radius: 12px; padding: .75rem 1rem; height: 100%; }
-  .stat-card-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
-  .stat-card-value { font-size: 1.25rem; font-weight: 700; line-height: 1.1; }
-  .stat-card-label { font-size: .72rem; color: #8a93a3; text-transform: uppercase; letter-spacing: .02em; }
-
-  .avatar-thumb { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-  .avatar-initials {
-    width: 34px; height: 34px; border-radius: 50%; background: #e7ecf5; color: #3a4a63;
-    display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700;
+  /* ===================== STAT CARDS — redezeñu furak ===================== */
+  .stat-card {
+    display: flex; align-items: center; gap: .9rem; background: #fff;
+    border: 1px solid #eef0f3; border-radius: 14px; padding: .9rem 1.1rem; height: 100%;
+    box-shadow: 0 2px 8px rgba(18,36,70,.04); transition: transform .15s ease, box-shadow .15s ease;
   }
-  .dt-buttons .btn { border-radius: 6px !important; }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(18,36,70,.09); }
+  .stat-card-icon {
+    width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center;
+    justify-content: center; font-size: 1.15rem; flex-shrink: 0; color: #fff;
+  }
+  .stat-card-value { font-size: 1.35rem; font-weight: 800; line-height: 1.1; color: #122446; }
+  .stat-card-label { font-size: .72rem; color: #8a93a3; text-transform: uppercase; letter-spacing: .03em; font-weight: 600; }
+
+  .sc-primary .stat-card-icon { background: linear-gradient(135deg,#1D5CA6,#154480); }
+  .sc-success .stat-card-icon { background: linear-gradient(135deg,#2F6F5E,#1f5245); }
+  .sc-warning .stat-card-icon { background: linear-gradient(135deg,#D8A727,#B8891E); }
+  .sc-info    .stat-card-icon { background: linear-gradient(135deg,#0E8388,#0a5f63); }
+  .sc-slate   .stat-card-icon { background: linear-gradient(135deg,#5B6B74,#3f4a52); }
+  .sc-danger  .stat-card-icon { background: linear-gradient(135deg,#C0392B,#992e23); }
+
+  /* ===================== PANEL/TABELA ===================== */
+  .employee-table-panel { border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(18,36,70,.06); }
+
+  .filter-toolbar { background: #f7f9fc; border-bottom: 1px solid #eef0f3; }
+  .filter-group-title {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: #1D5CA6; margin: 4px 0 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .filter-toolbar .form-select, .filter-toolbar .form-control { border-radius: 8px; border-color: #dfe3ea; }
+  .filter-toolbar .form-select:focus, .filter-toolbar .form-control:focus {
+    border-color: #1D5CA6; box-shadow: 0 0 0 .18rem rgba(29,92,166,.12);
+  }
+
+  /* Tabela — header/rows/avatar/badges furak */
+  #employeesTable thead th {
+    background: #122446; color: #fff; font-size: .74rem; text-transform: uppercase;
+    letter-spacing: .04em; font-weight: 700; padding: 12px 10px; border: none; white-space: nowrap;
+  }
+  #employeesTable tbody td { padding: 10px; font-size: .86rem; border-color: #f0f2f5; }
+  #employeesTable tbody tr { transition: background .1s ease; }
+  #employeesTable tbody tr:hover { background: #f7fafd; }
+
+  .avatar-thumb { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #eef2f7; }
+  .avatar-initials {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg,#1D5CA6,#173b6c); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .74rem; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(29,92,166,.25);
+  }
+
+  #employeesTable .badge { font-weight: 600; letter-spacing: .02em; padding: .4em .65em; border-radius: 6px; }
+
+  /* DataTables controls */
+  #employeesTable_wrapper .dataTables_filter input {
+    border-radius: 8px; border: 1px solid #dee2e6; padding: 6px 12px; min-width: 220px;
+  }
+  #employeesTable_wrapper .dataTables_filter input:focus {
+    border-color: #1D5CA6; box-shadow: 0 0 0 .15rem rgba(29,92,166,.12); outline: none;
+  }
+  #employeesTable_wrapper .dataTables_length select { border-radius: 8px; border: 1px solid #dee2e6; padding: 4px 10px; }
+  #employeesTable_wrapper .dataTables_info, #employeesTable_wrapper .dataTables_paginate { font-size: .82rem; color: #556; }
+  .dataTables_wrapper .page-link { border-radius: 7px !important; margin: 0 2px; border-color: #e5e9ee; color: #1D5CA6; }
+  .dataTables_wrapper .page-item.active .page-link { background-color: #1D5CA6; border-color: #1D5CA6; }
+  .dt-buttons .btn { border-radius: 7px !important; font-size: .8rem; }
+
+  .action-btns .btn { border-radius: 7px; }
 </style>
 @endsection
 
@@ -287,11 +333,11 @@ document.addEventListener('DOMContentLoaded', function () {
       { data: 'hired_display', name: 'hired_at' },
       { data: 'tenure_display', name: 'hired_at', orderable: false, searchable: false, visible: false },
       { data: 'status_badge', name: 'status', orderable: false, searchable: false },
-      { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-end' },
+      { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-end action-btns' },
     ],
     order: [[2, 'asc']],
     pageLength: 10,
-    dom: "<'d-flex justify-content-between align-items-center px-3 pt-2'Bf>rt<'d-flex justify-content-between align-items-center px-3 pb-2'ip>",
+    dom: "<'d-flex justify-content-between align-items-center px-3 pt-3'Bf>rt<'d-flex justify-content-between align-items-center px-3 pb-3'ip>",
     buttons: [
       { extend: 'colvis', text: '<i class="bi bi-eye-slash"></i> Kolona', className: 'btn btn-outline-secondary btn-sm', columns: ':not(:first-child):not(:last-child)' },
     ],
@@ -307,7 +353,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // Kada filtru muda → hatama fila-fali dahuluk pájina 1 no reload
   $('#filterDirecao, #filterDepartamento, #filterPosition, #filterGrade, #filterEmploymentType, #filterStatus, #filterGender, #filterRole, #filterHiredFrom, #filterHiredTo')
     .on('change', function () { table.page(0).ajax.reload(); });
 
@@ -333,12 +378,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Export Excel — hein hotu-hotu filtru + search ativu iha tabela
   $('#exportExcelBtn').on('click', function () {
     window.location.href = '{{ route("employees.export") }}?' + buildExportParams().toString();
   });
 
-  // Export PDF
   $('#exportPdfBtn').on('click', function (e) {
     e.preventDefault();
     window.open('{{ route("employees.export-pdf") }}?' + buildExportParams().toString(), '_blank');

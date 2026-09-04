@@ -26,46 +26,6 @@ class IdCardController extends Controller
         return IdCard::ensureForEmployee($employee);
     }
 
-    /**
-     * Jera (dala ida deit, depois cache file) versaun logo BLUR+KLARU ba
-     * watermark iha kotuk kartaun. dompdf la suporta CSS filter:blur(),
-     * entaun hau uza PHP GD atu "pre-processa" imajen antes.
-     */
-    protected function ensureWatermarkLogo(): string
-    {
-        $cachedPath = public_path('images/logo-conselho-watermark.png');
-
-        if (file_exists($cachedPath)) {
-            return $cachedPath;
-        }
-
-        $source = public_path('images/logo-conselho.png');
-        if (! file_exists($source) || ! function_exists('imagecreatefrompng')) {
-            return $source; // fallback — GD la disponivel, uza logo normál
-        }
-
-        $img = @imagecreatefrompng($source);
-        if (! $img) {
-            return $source;
-        }
-
-        imagesavealpha($img, true);
-        imagealphablending($img, true);
-
-        // Blur (repete balu dala atu halo efeitu boot liu)
-        for ($i = 0; $i < 6; $i++) {
-            imagefilter($img, IMG_FILTER_GAUSSIAN_BLUR);
-        }
-
-        // "Fade" — kombina ho branku atu sai klaru/sottíl
-        imagefilter($img, IMG_FILTER_COLORIZE, 220, 225, 235, 95);
-
-        imagepng($img, $cachedPath);
-        imagedestroy($img);
-
-        return $cachedPath;
-    }
-
     /** Jera QR code foun (invalida token antigu — se card lakon/komprometidu) */
     public function regenerate(Request $request, Employee $employee)
     {
@@ -79,14 +39,78 @@ class IdCardController extends Controller
         return back()->with('status', 'ID Card foun jera ona (QR antigu invalida).');
     }
 
+    /**
+     * Jera (dala ida deit, depois cache file) versaun logo BLUR + opasidade
+     * baixu (~16%) ba watermark iha kotuk kartaun. DomPDF la suporta CSS
+     * filter:blur(), entaun hau uza PHP GD atu "pre-processa" imajen
+     * antes, retorna base64 data URI (garante DomPDF "le" sein depende
+     * konfigurasaun servidor web).
+     *
+     * ⚠️ NOTA: ida-ne'e mak ÚNIKU versaun método ida-ne'e iha klase ida-ne'e
+     * (versaun antigu ne'ebé duplika naran hasai — PHP la bele iha 2 método
+     * ho naran hanesan iha 1 klase, kauza "Fatal error: Cannot redeclare").
+     */
+    protected function ensureWatermarkLogo(): string
+    {
+        $cachePath = storage_path('app/public/watermark-logo-blurred.png');
+
+        if (! file_exists($cachePath)) {
+            $source = public_path('images/logo-conselho.png');
+
+            $image = imagecreatefrompng($source);
+            $size = 500;
+
+            $resized = imagecreatetruecolor($size, $size);
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $size, $size, imagesx($image), imagesy($image));
+
+            for ($i = 0; $i < 12; $i++) {
+                imagefilter($resized, IMG_FILTER_GAUSSIAN_BLUR);
+            }
+
+            $watermark = imagecreatetruecolor($size, $size);
+            imagealphablending($watermark, false);
+            imagesavealpha($watermark, true);
+            $transparent = imagecolorallocatealpha($watermark, 0, 0, 0, 127);
+            imagefill($watermark, 0, 0, $transparent);
+
+            for ($x = 0; $x < $size; $x++) {
+                for ($y = 0; $y < $size; $y++) {
+                    $rgba = imagecolorat($resized, $x, $y);
+                    $alpha = ($rgba >> 24) & 0x7F;
+                    $newAlpha = min(127, $alpha + (int) ((127 - $alpha) * 0.84));
+                    $color = imagecolorallocatealpha(
+                        $watermark,
+                        ($rgba >> 16) & 0xFF,
+                        ($rgba >> 8) & 0xFF,
+                        $rgba & 0xFF,
+                        $newAlpha
+                    );
+                    imagesetpixel($watermark, $x, $y, $color);
+                }
+            }
+
+            imagepng($watermark, $cachePath);
+            imagedestroy($image);
+            imagedestroy($resized);
+            imagedestroy($watermark);
+        }
+
+        $data = base64_encode(file_get_contents($cachePath));
+
+        return 'data:image/png;base64,' . $data;
+    }
+
     public function pdf(Request $request, Employee $employee)
     {
         abort_unless($this->canManage($employee), 403);
 
-        // Check-up dokumentu — la husik jera PDF se funsionáriu SEIDAUK iha
-        // foto ka asinatura kompletu (mesmu se JS iha pájina listData/preview
-        // ona bloka, ida-ne'e mak "seguransa dupla" server-side, evita
-        // access direta liu URL).
+        /*
+        |--------------------------------------------------------------------------
+        | CHECK FOTO & ASINATURA
+        |--------------------------------------------------------------------------
+        */
         if (! $employee->hasPhoto() || ! $employee->hasSignature()) {
             $missing = ! $employee->hasPhoto() && ! $employee->hasSignature()
                 ? 'foto no asinatura'
@@ -96,28 +120,65 @@ class IdCardController extends Controller
                 ->with('error', 'La bele jera ID Card: funsionáriu "' . $employee->full_name . '" seidauk iha ' . $missing . '. Favor kompleta uluk iha tab "Foto & Asinatura".');
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | GARANTE ID CARD
+        |--------------------------------------------------------------------------
+        */
         $card = $this->ensureCard($employee);
 
+        /*
+        |--------------------------------------------------------------------------
+        | GENERATE QR CODE
+        |--------------------------------------------------------------------------
+        */
         $renderer = new ImageRenderer(new RendererStyle(220, 1), new SvgImageBackEnd());
         $writer = new Writer($renderer);
         $verifyUrl = route('id-cards.verify', $card->qr_code);
         $qrSvg = $writer->writeString($verifyUrl);
         $qrDataUri = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
 
+        /*
+        |--------------------------------------------------------------------------
+        | GET PRESIDENT
+        |--------------------------------------------------------------------------
+        */
         $presidente = Employee::whereHas('role', fn ($q) => $q->where('code', 'presidente'))
             ->where('status', 'ativu')->first();
 
+        /*
+        |--------------------------------------------------------------------------
+        | WATERMARK LOGO
+        |--------------------------------------------------------------------------
+        */
         $watermarkLogo = $this->ensureWatermarkLogo();
 
+        /*
+        |--------------------------------------------------------------------------
+        | LOAD PDF VIEW
+        |--------------------------------------------------------------------------
+        */
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.id-card', [
-            'employee'       => $employee,
-            'card'           => $card,
-            'qrSvg'          => $qrSvg,
-            'watermarkLogo'  => $watermarkLogo,
-            'qrDataUri'  => $qrDataUri,
-            'presidente' => $presidente,
-        ])->setPaper([0, 0, 242.65, 153.07]); // 85.6mm x 54mm iha points (CR80 LANDSCAPE — array eksplísitu ona landscape, la presiza orientasaun string adisionál)
+            'employee'      => $employee,
+            'card'          => $card,
+            'qrSvg'         => $qrSvg,
+            'qrDataUri'     => $qrDataUri,
+            'watermarkLogo' => $watermarkLogo,
+            'presidente'    => $presidente,
+        ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | CR80 PORTRAIT — 54mm x 85.6mm = 153.07pt x 242.65pt
+        |--------------------------------------------------------------------------
+        */
+        $pdf->setPaper([0, 0, 153.07, 242.65]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | DOWNLOAD
+        |--------------------------------------------------------------------------
+        */
         return $pdf->download('id-card-' . $employee->employee_code . '.pdf');
     }
 }

@@ -34,7 +34,7 @@ class NotificationMail extends Mailable
             with: [
                 'notification' => $this->notification,
                 'employee'     => $this->employee,
-                'actionUrl'    => $this->notification->linkUrl() ?? url('/dashboard'),
+                'actionUrl'    => $this->notification->linkUrl() ?? url('http://127.0.0.1:8000/dashboard'),
             ],
         );
     }

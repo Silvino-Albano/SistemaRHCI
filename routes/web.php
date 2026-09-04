@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\PerformanceEvaluationConfigController;
 use App\Http\Controllers\PerformanceEvaluationReportController;
 use App\Http\Controllers\Admin\BlockedIpController;
 use App\Http\Controllers\InstitutionalReportController;
+use Illuminate\Support\Facades\Schedule;
 /*
 |--------------------------------------------------------------------------
 | Rota Públiku
@@ -32,6 +33,7 @@ use App\Http\Controllers\InstitutionalReportController;
 */
 
 Route::get('/', fn () => redirect()->route('dashboard'));
+Schedule::command('reports:send-reminders')->dailyAt('08:00');
 
 /*
 |--------------------------------------------------------------------------
